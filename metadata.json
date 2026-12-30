@@ -1,0 +1,6 @@
+{
+  "name": "AmchiPDF",
+  "description": "Production PDF workbench for merging, splitting, rotating, organizing, annotating, converting, compressing, and exporting documents with strict file privacy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

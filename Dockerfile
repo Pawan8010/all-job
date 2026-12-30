@@ -1,0 +1,58 @@
+FROM node:22-slim AS builder
+WORKDIR /app
+
+COPY package.json package-lock.json* bun.lock* ./
+RUN npm ci || npm install
+
+COPY . .
+RUN npm run build
+
+FROM node:22-slim AS runner
+WORKDIR /app
+
+# Install optional server-side document conversion engines.
+# License notes:
+#   ghostscript: AGPL-3.0 (review commercial obligations or replace with dual-licensed engine)
+#   libreoffice: MPL-2.0
+#   qpdf: Apache-2.0
+#   tesseract-ocr: Apache-2.0
+#   ocrmypdf: MPL-2.0
+#   poppler-utils: GPL-2.0+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ghostscript \
+    libreoffice-writer \
+    libreoffice-calc \
+    libreoffice-impress \
+    fonts-liberation \
+    qpdf \
+    tesseract-ocr \
+    ocrmypdf \
+    poppler-utils \
+    curl \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/server.ts ./server.ts
+COPY --from=builder /app/server ./server
+COPY --from=builder /app/src ./src
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/tsconfig.json ./tsconfig.json
+
+# Create non-root runtime user and persistent config/temp dirs
+RUN useradd -m -u 1001 amchi \
+  && mkdir -p /app/data /tmp/amchipdf-jobs \
+  && chown -R amchi:amchi /app/data /tmp/amchipdf-jobs
+
+USER amchi
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:3000/api/health || exit 1
+
+CMD ["npx", "tsx", "server.ts"]

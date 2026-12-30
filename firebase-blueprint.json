@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's personal preferences and display profile for AmchiPDF (no PDF bytes or email PII stored).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID matching the document path."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User's display name (1-120 chars)."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional HTTPS avatar URL (0-500 chars)."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "description": "Preferred UI color mode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "photoURL", "theme", "createdAt", "updatedAt"]
+    },
+    "FavoriteTool": {
+      "title": "FavoriteTool",
+      "description": "A bookmarked AmchiPDF tool pinned by the signed-in user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID matching the parent user."
+        },
+        "toolId": {
+          "type": "string",
+          "description": "Immutable catalog ID matching the document ID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the bookmarked tool (1-100 chars)."
+        },
+        "slug": {
+          "type": "string",
+          "description": "App route slug starting with '/' (2-80 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the tool was favorited."
+        }
+      },
+      "required": ["ownerId", "toolId", "title", "slug", "createdAt"]
+    },
+    "RecentTool": {
+      "title": "RecentTool",
+      "description": "Most recently opened tool entry for quick resume across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Immutable Firebase Auth UID matching the parent user."
+        },
+        "toolId": {
+          "type": "string",
+          "description": "Immutable catalog ID matching the document ID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the opened tool (1-100 chars)."
+        },
+        "slug": {
+          "type": "string",
+          "description": "App route slug starting with '/' (2-80 chars)."
+        },
+        "lastUsedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the user last opened this tool."
+        }
+      },
+      "required": ["ownerId", "toolId", "title", "slug", "lastUsedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and theme preference."
+    },
+    "/users/{userId}/favorites/{toolId}": {
+      "schema": { "$ref": "#/entities/FavoriteTool" },
+      "description": "Owner-only pinned favorite tools (bounded client query limit(100))."
+    },
+    "/users/{userId}/recent/{toolId}": {
+      "schema": { "$ref": "#/entities/RecentTool" },
+      "description": "Owner-only recently used tools (bounded client query limit(12))."
+    }
+  }
+}

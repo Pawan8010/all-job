@@ -1,0 +1,587 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Core semantic surfaces & ink */
+  --color-canvas: var(--amchi-canvas);
+  --color-surface: var(--amchi-surface);
+  --color-surface-raised: var(--amchi-surface-raised);
+  --color-surface-muted: var(--amchi-surface-muted);
+  --color-surface-inverse: var(--amchi-surface-inverse);
+  --color-line: var(--amchi-line);
+  --color-line-strong: var(--amchi-line-strong);
+  --color-ink: var(--amchi-ink);
+  --color-ink-muted: var(--amchi-ink-muted);
+  --color-ink-subtle: var(--amchi-ink-subtle);
+  --color-on-accent: var(--amchi-on-accent);
+
+  /* Brand & product solid badge colors (all >= 5.0:1 with white foreground) */
+  --color-accent: var(--amchi-accent);
+  --color-accent-hover: var(--amchi-accent-hover);
+  --color-accent-text: var(--amchi-accent-text);
+
+  --color-amchi-pdf: var(--amchi-pdf-solid);
+  --color-amchi-word: var(--amchi-word-solid);
+  --color-amchi-excel: var(--amchi-excel-solid);
+  --color-amchi-slides: var(--amchi-slides-solid);
+  --color-amchi-image: var(--amchi-image-solid);
+  --color-amchi-sign: var(--amchi-sign-solid);
+  --color-amchi-ocr: var(--amchi-ocr-solid);
+
+  /* Theme-adaptive product foreground colors (all >= 5.0:1 light & >= 5.9:1 dark) */
+  --color-amchi-pdf-text: var(--amchi-pdf-text);
+  --color-amchi-word-text: var(--amchi-word-text);
+  --color-amchi-excel-text: var(--amchi-excel-text);
+  --color-amchi-slides-text: var(--amchi-slides-text);
+  --color-amchi-image-text: var(--amchi-image-text);
+  --color-amchi-sign-text: var(--amchi-sign-text);
+  --color-amchi-ocr-text: var(--amchi-ocr-text);
+
+  /* Status tokens */
+  --color-ok: var(--amchi-ok);
+  --color-ok-text: var(--amchi-ok-text);
+  --color-warn: var(--amchi-warn);
+  --color-warn-text: var(--amchi-warn-text);
+  --color-bad: var(--amchi-bad);
+  --color-bad-text: var(--amchi-bad-text);
+
+  /* Radius & elevation tokens */
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-hero: 24px;
+  --shadow-card: rgba(22, 22, 22, 0.1) 0px 5px 30px 0px;
+}
+
+:root {
+  /* Light surfaces & ink (WCAG 2.2 AA verified) */
+  --amchi-canvas: #f8f8fa;
+  --amchi-surface: #ffffff;
+  --amchi-surface-raised: #f5f5fa;
+  --amchi-surface-muted: #f0f0f5;
+  --amchi-surface-inverse: #141418;
+  --amchi-line: #e4e4ec;
+  --amchi-line-strong: #c9c9d4;
+  --amchi-ink: #33333b; /* 12.52:1 on white */
+  --amchi-ink-muted: #47474f; /* 9.20:1 on white */
+  --amchi-ink-subtle: #666670; /* 5.74:1 on white, 5.28:1 on raised */
+  --amchi-on-accent: #ffffff;
+
+  /* Primary brand accent (5.41:1 on white / with white text) */
+  --amchi-accent: #c23824;
+  --amchi-accent-hover: #a52e1d;
+  --amchi-accent-text: #c23824;
+
+  /* Product solid fills (>= 5.0:1 with white icon/text) */
+  --amchi-pdf-solid: #c23824;
+  --amchi-word-solid: #1d4ed8;
+  --amchi-excel-solid: #15803d;
+  --amchi-slides-solid: #c2410c;
+  --amchi-image-solid: #6d28d9;
+  --amchi-sign-solid: #4338ca;
+  --amchi-ocr-solid: #0f766e;
+
+  /* Product light-mode text */
+  --amchi-pdf-text: #c23824; /* 5.41:1 */
+  --amchi-word-text: #1d4ed8; /* 6.70:1 */
+  --amchi-excel-text: #15803d; /* 5.02:1 */
+  --amchi-slides-text: #c2410c; /* 5.18:1 */
+  --amchi-image-text: #6d28d9; /* 7.10:1 */
+  --amchi-sign-text: #4338ca; /* 7.90:1 */
+  --amchi-ocr-text: #0f766e; /* 5.47:1 */
+
+  /* Semantic status */
+  --amchi-ok: #15803d;
+  --amchi-ok-text: #166534;
+  --amchi-warn: #b45309;
+  --amchi-warn-text: #92400e;
+  --amchi-bad: #b42318;
+  --amchi-bad-text: #991b1b;
+
+  /* Vibrant tool icon badge palette (high visual distinctiveness across grid & dropdowns) */
+  --icon-coral: #e85d3f;
+  --icon-coral-soft: #fde2db;
+  --icon-lime: #4e911d;
+  --icon-lime-soft: #dff2cc;
+  --icon-blue: #4a72f5;
+  --icon-blue-soft: #d9e4ff;
+  --icon-orange: #e85a26;
+  --icon-orange-soft: #ffe1d3;
+  --icon-emerald: #269152;
+  --icon-emerald-soft: #d6f3e0;
+  --icon-purple: #8e4cb0;
+  --icon-purple-soft: #eddcf5;
+  --icon-amber: #f0b429;
+  --icon-amber-soft: #fef0c7;
+  --icon-amber-ink: #5c3b00;
+  --icon-teal: #0f8a90;
+  --icon-teal-soft: #d1f2f3;
+  --icon-indigo: #4f46e5;
+  --icon-indigo-soft: #e0e2ff;
+  --icon-sky: #0284c7;
+  --icon-sky-soft: #d6f1fd;
+  --icon-rose: #e11d48;
+  --icon-rose-soft: #ffe0e6;
+  --icon-slate: #475569;
+  --icon-slate-soft: #e2e8f0;
+
+  /* Typography scale & Graphik fallback stack */
+  --font-size-xs: 13px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-base: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 22px;
+  --font-size-2xl: 28px;
+  --font-size-3xl: 36px;
+  --font-size-4xl: 42px;
+  --font-weight-base: 400;
+  --font-line-height-base: 20px;
+  --font-family-primary: Graphik;
+  --font-family-stack: Graphik, Arial, sans-serif;
+
+  /* Raw extracted reference palette (WCAG 2.2 AA audited in DESIGN_SYSTEM.md) */
+  --color-text-primary: #47474f; /* 9.20:1 on white, 8.47:1 on raised */
+  --color-text-secondary: #ffffff; /* 21.00:1 on inverse/black */
+  --color-text-tertiary: #e5322d; /* 4.35:1 on white — large text/UI only */
+  --color-text-tertiary-accessible: #c23824; /* 5.41:1 on white — normal text AA pass */
+  --color-text-inverse: #33333b; /* 12.52:1 on white, 11.52:1 on raised */
+  --color-surface-base: #000000;
+  --color-surface-raised: #f5f5fa;
+
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 24px;
+
+  --radius-xs: 8px;
+  --radius-sm: 24px;
+  --shadow-1: rgba(22, 22, 22, 0.1) 0px 5px 30px 0px;
+  --motion-duration-instant: 100ms;
+  --motion-duration-fast: 200ms;
+  --motion-duration-normal: 300ms;
+
+  /* Dark architectural footer palette (WCAG 2.2 AA+ verified) */
+  --footer-bg: #27272e;
+  --footer-bg-hover: #34343e;
+  --footer-ink: #ffffff; /* 14.8:1 on #27272e */
+  --footer-muted: #d1d1da; /* 9.8:1 on #27272e */
+  --footer-subtle: #b4b4c0; /* 7.1:1 on #27272e */
+  --footer-line: #43434f;
+  --footer-badge-border: #8a8a98;
+}
+
+.dark {
+  --amchi-canvas: #0e1014;
+  --amchi-surface: #16191f;
+  --amchi-surface-raised: #1e222b;
+  --amchi-surface-muted: #242934;
+  --amchi-surface-inverse: #ffffff;
+  --amchi-line: #2d3340;
+  --amchi-line-strong: #434b5e;
+  --amchi-ink: #f4f5f8;
+  --amchi-ink-muted: #c2c7d2;
+  --amchi-ink-subtle: #9aa1b0;
+  --amchi-on-accent: #ffffff;
+
+  --amchi-accent: #c23824;
+  --amchi-accent-hover: #d14430;
+  --amchi-accent-text: #f87171; /* 6.36:1 on #16191f */
+
+  /* Dark-mode accessible product text (>= 5.9:1 on #16191f) */
+  --amchi-pdf-text: #f87171; /* 6.36:1 */
+  --amchi-word-text: #60a5fa; /* 6.92:1 */
+  --amchi-excel-text: #4ade80; /* 10.10:1 */
+  --amchi-slides-text: #fb923c; /* 7.78:1 */
+  --amchi-image-text: #a78bfa; /* 6.47:1 */
+  --amchi-sign-text: #818cf8; /* 5.90:1 */
+  --amchi-ocr-text: #2dd4bf; /* 9.46:1 */
+
+  --amchi-ok-text: #4ade80;
+  --amchi-warn-text: #fbbf24;
+  --amchi-bad-text: #f87171;
+
+  --color-text-primary: #e6e7ee;
+  --color-text-inverse: #ffffff;
+  --color-surface-base: #000000;
+  --color-surface-raised: #16191f;
+  --shadow-1: rgba(0, 0, 0, 0.45) 0px 8px 30px 0px;
+
+  --icon-coral-soft: #43211b;
+  --icon-lime-soft: #203616;
+  --icon-blue-soft: #1b2847;
+  --icon-orange-soft: #422416;
+  --icon-emerald-soft: #153624;
+  --icon-purple-soft: #311f3d;
+  --icon-amber-soft: #3d3011;
+  --icon-amber-ink: #f8d477;
+  --icon-teal-soft: #143336;
+  --icon-indigo-soft: #201f47;
+  --icon-sky-soft: #123142;
+  --icon-rose-soft: #421725;
+  --icon-slate-soft: #252c38;
+
+  --footer-bg: #111318;
+  --footer-bg-hover: #1c2028;
+  --footer-line: #2d3340;
+  --footer-badge-border: #596275;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--amchi-canvas);
+    color: var(--amchi-ink);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: var(--amchi-canvas);
+    color: var(--amchi-ink);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--amchi-accent-text);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.amchi-dropzone-active {
+  background-color: color-mix(in srgb, var(--amchi-accent) 9%, var(--amchi-surface));
+  border-color: var(--amchi-accent);
+}
+
+.amchi-hero-wash {
+  background:
+    radial-gradient(ellipse 65% 85% at 15% 10%, color-mix(in srgb, var(--amchi-accent) 7%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 85% at 88% 20%, color-mix(in srgb, var(--amchi-word-solid) 6%, transparent), transparent 70%),
+    var(--amchi-canvas);
+}
+
+.dark .amchi-hero-wash {
+  background:
+    radial-gradient(ellipse 65% 85% at 15% 10%, color-mix(in srgb, var(--amchi-accent) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 85% at 88% 20%, color-mix(in srgb, var(--amchi-word-solid) 12%, transparent), transparent 70%),
+    var(--amchi-canvas);
+}
+
+/* Isolated safe frame so third-party AdSense iframes cannot intercept workspace pointer events */
+.amchi-ad-safe-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.amchi-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.amchi-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.amchi-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--amchi-line-strong);
+  border-radius: 9999px;
+}
+
+/* Landing page ambient motion & staggered entrances (compositor-only, reduced-motion safe) */
+@keyframes amchi-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2.5%, -2%, 0) scale(1.06);
+  }
+}
+
+@keyframes amchi-drift-reverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2.5%, 2.5%, 0) scale(1.05);
+  }
+}
+
+@keyframes amchi-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes amchi-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes amchi-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.amchi-grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--amchi-line) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--amchi-line) 55%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 78% 72% at 50% 24%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 72% at 50% 24%, #000 35%, transparent 100%);
+}
+
+.amchi-orb-a {
+  animation: amchi-drift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.amchi-orb-b {
+  animation: amchi-drift-reverse 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.amchi-float-slow {
+  animation: amchi-float-slow 6s ease-in-out infinite;
+}
+
+.amchi-rise {
+  animation: amchi-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.amchi-rise-1 { animation-delay: 60ms; }
+.amchi-rise-2 { animation-delay: 130ms; }
+.amchi-rise-3 { animation-delay: 200ms; }
+.amchi-rise-4 { animation-delay: 270ms; }
+
+.amchi-panel-in {
+  animation: amchi-panel-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.amchi-reveal {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition: opacity 480ms cubic-bezier(0.16, 1, 0.3, 1), transform 480ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.amchi-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.amchi-card-hover {
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.amchi-card-hover:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: var(--shadow-1);
+}
+
+.amchi-card-hover:active {
+  transform: translate3d(0, 0, 0);
+}
+
+/* Seamless infinite horizontal logo marquee (inspired by reference recording) */
+@keyframes amchi-marquee-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes amchi-marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes amchi-page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.amchi-page-enter {
+  animation: amchi-page-enter 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.amchi-logo-morph {
+  animation: amchi-logo-morph 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes amchi-logo-morph {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, -4px, 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.amchi-logo-sheen {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 48%,
+    transparent 74%
+  );
+  transform: translate3d(-120%, 0, 0);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group\/amchi-logo:hover .amchi-logo-sheen {
+  transform: translate3d(120%, 0, 0);
+}
+
+@keyframes amchi-aura-pulse {
+  0%, 100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0.24;
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 0.36;
+  }
+}
+
+.amchi-cta-aura {
+  animation: amchi-aura-pulse 6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.amchi-cta-btn .amchi-cta-sheen {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.34) 48%,
+    transparent 74%
+  );
+  transform: translate3d(-130%, 0, 0);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.amchi-cta-btn:hover .amchi-cta-sheen {
+  transform: translate3d(130%, 0, 0);
+}
+
+.amchi-marquee-viewport {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding-block: 10px;
+  mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+}
+
+.amchi-marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: amchi-marquee-left var(--amchi-marquee-duration, 28s) linear infinite;
+}
+
+.amchi-marquee-track-reverse {
+  animation-name: amchi-marquee-right;
+}
+
+@keyframes amchi-wave-bob {
+  0%, 100% {
+    transform: translate3d(0, -6px, 0);
+  }
+  50% {
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+.amchi-wave-item {
+  animation: amchi-wave-bob var(--amchi-wave-duration, 3.6s) ease-in-out infinite;
+  animation-delay: calc(var(--wave-idx, 0) * -0.45s);
+  will-change: transform;
+}
+
+.amchi-marquee-viewport:hover .amchi-marquee-track,
+.amchi-marquee-viewport:focus-within .amchi-marquee-track,
+.amchi-marquee-viewport:hover .amchi-wave-item,
+.amchi-marquee-viewport:focus-within .amchi-wave-item,
+.amchi-marquee-paused .amchi-marquee-track,
+.amchi-marquee-paused .amchi-wave-item {
+  animation-play-state: paused;
+}
+
+/* Print optimization for AmchiWord documents */
+@media print {
+  header,
+  footer,
+  aside,
+  [data-no-print="true"] {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

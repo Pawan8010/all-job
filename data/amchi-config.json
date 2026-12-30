@@ -1,0 +1,86 @@
+{
+  "branding": {
+    "siteName": "AmchiPDF",
+    "domain": "amchi.novesta.online",
+    "tagline": "All Your Document Tools in One Place",
+    "supportEmail": "support@amchi.novesta.online"
+  },
+  "tools": {},
+  "ads": {
+    "enabled": false,
+    "clientId": "",
+    "slotHome": "",
+    "slotTool": "",
+    "slotGuide": "",
+    "slotSidebar": "",
+    "autoAdsEnabled": false
+  },
+  "limits": {
+    "maxUploadMb": 25,
+    "jobTtlMinutes": 15,
+    "rateLimitPerMin": 40,
+    "maxConcurrentJobs": 3
+  },
+  "guides": {},
+  "analytics": {
+    "pageviews": 98,
+    "visits": 4,
+    "toolRuns": 0,
+    "toolCompletions": 0,
+    "toolFailures": 0,
+    "downloads": 8,
+    "mobileEvents": 0,
+    "desktopEvents": 110,
+    "byTool": {},
+    "byPage": {
+      "/": 25,
+      "/edit-pdf": 16,
+      "/diagnostics": 4,
+      "/word-editor": 6,
+      "/guides": 6,
+      "/pdf-tools": 4,
+      "/word-tools": 4,
+      "/excel-tools": 4,
+      "/slides-tools": 3,
+      "/image-tools": 3,
+      "/sign-tools": 4,
+      "/ocr-tools": 3,
+      "/qr-code-generator": 2,
+      "/resume-builder": 1,
+      "/privacy": 3,
+      "/sign-pdf": 1,
+      "/guides/how-to-edit-pdf": 1,
+      "/compress-pdf": 1,
+      "/ai-directory": 1,
+      "/ocr-pdf": 1,
+      "/guides/how-to-merge-pdf": 1,
+      "/ai-summarizer": 2,
+      "/ai-translator": 1,
+      "/ai-ask-pdf": 1
+    },
+    "daily": {
+      "2026-12-29": {
+        "pageviews": 88,
+        "toolRuns": 0,
+        "downloads": 8
+      },
+      "2026-12-30": {
+        "pageviews": 10,
+        "toolRuns": 0,
+        "downloads": 0
+      }
+    }
+  },
+  "revenue": [],
+  "costs": [],
+  "auditLogs": [
+    {
+      "id": "0475376c",
+      "at": "2026-12-30T12:19:41.263Z",
+      "action": "admin_login",
+      "detail": "Owner signed in to admin dashboard.",
+      "actor": "owner"
+    }
+  ],
+  "adminCredentialHash": null
+}
