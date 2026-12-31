@@ -39,7 +39,7 @@ export interface StoredAnalytics {
   desktopEvents: number;
   byTool: Record<string, { runs: number; completions: number; failures: number }>;
   byPage: Record<string, number>;
-  daily: Record<string, { pageviews: number; toolRuns: number; downloads: number }>;
+  daily: Record<string, { visits?: number; pageviews: number; toolRuns: number; downloads: number }>;
 }
 
 export interface AmchiConfig {
@@ -82,7 +82,7 @@ function defaultConfig(): AmchiConfig {
       siteName: 'AmchiPDF',
       domain: process.env.PUBLIC_DOMAIN || 'amchi.novesta.online',
       tagline: 'All Your Document Tools in One Place',
-      supportEmail: 'support@amchi.novesta.online',
+      supportEmail: 'novesta111@gmail.com',
     },
     tools: {},
     ads: {
@@ -130,11 +130,25 @@ export function getConfig(): AmchiConfig {
     if (fs.existsSync(CONFIG_FILE)) {
       const raw = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) as Partial<AmchiConfig>;
       const base = defaultConfig();
+      const savedAds = raw.ads || ({} as Partial<AmchiConfig['ads']>);
+      const mergedClientId = (savedAds.clientId || '').trim() || base.ads.clientId;
+      const mergedAds: AmchiConfig['ads'] = {
+        enabled: (savedAds.clientId || '').trim()
+          ? Boolean(savedAds.enabled)
+          : Boolean(savedAds.enabled) || base.ads.enabled || /^ca-pub-\d{10,20}$/.test(base.ads.clientId),
+        clientId: mergedClientId,
+        slotHome: (savedAds.slotHome || '').trim() || base.ads.slotHome,
+        slotTool: (savedAds.slotTool || '').trim() || base.ads.slotTool,
+        slotGuide: (savedAds.slotGuide || '').trim() || base.ads.slotGuide,
+        slotSidebar: (savedAds.slotSidebar || '').trim() || base.ads.slotSidebar,
+        autoAdsEnabled:
+          typeof savedAds.autoAdsEnabled === 'boolean' ? savedAds.autoAdsEnabled : base.ads.autoAdsEnabled,
+      };
       cachedConfig = {
         ...base,
         ...raw,
         branding: { ...base.branding, ...(raw.branding || {}) },
-        ads: { ...base.ads, ...(raw.ads || {}) },
+        ads: mergedAds,
         limits: { ...base.limits, ...(raw.limits || {}) },
         tools: raw.tools || {},
         guides: raw.guides || {},
@@ -251,7 +265,10 @@ export function recordAnalyticsEvent(event: {
   const day = new Date().toISOString().slice(0, 10);
 
   if (!a.daily[day]) {
-    a.daily[day] = { pageviews: 0, toolRuns: 0, downloads: 0 };
+    a.daily[day] = { visits: 0, pageviews: 0, toolRuns: 0, downloads: 0 };
+  }
+  if (typeof a.daily[day].visits !== 'number') {
+    a.daily[day].visits = 0;
   }
 
   if (event.device === 'mobile') a.mobileEvents += 1;
@@ -268,6 +285,7 @@ export function recordAnalyticsEvent(event: {
     }
   } else if (event.type === 'visit') {
     a.visits += 1;
+    a.daily[day].visits = (a.daily[day].visits || 0) + 1;
   } else if (event.type === 'tool_run') {
     a.toolRuns += 1;
     a.daily[day].toolRuns += 1;
@@ -324,8 +342,11 @@ export function getPublicConfig() {
       jobTtlMinutes: cfg.limits.jobTtlMinutes,
     },
     ads: {
-      enabled: cfg.ads.enabled && Boolean(cfg.ads.clientId),
-      clientId: cfg.ads.enabled ? cfg.ads.clientId : '',
+      enabled: cfg.ads.enabled && /^ca-pub-\d{10,20}$/.test(cfg.ads.clientId.trim()),
+      clientId:
+        cfg.ads.enabled && /^ca-pub-\d{10,20}$/.test(cfg.ads.clientId.trim())
+          ? cfg.ads.clientId.trim()
+          : '',
       slotHome: cfg.ads.slotHome,
       slotTool: cfg.ads.slotTool,
       slotGuide: cfg.ads.slotGuide,

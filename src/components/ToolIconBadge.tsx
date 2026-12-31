@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react';
 import {
+  Activity,
   ArrowLeftRight,
   BookOpenCheck,
   Braces,
+  Calculator,
+  CalendarClock,
+  CaseSensitive,
   Combine,
   Contrast,
   Crop,
   EyeOff,
+  GitCompareArrows,
   FileCode2,
   FileDiff,
   FileImage,
@@ -31,6 +36,7 @@ import {
   Minimize2,
   PenLine,
   PenTool,
+  Percent,
   Presentation,
   QrCode,
   Receipt,
@@ -191,6 +197,12 @@ const TOOL_ICON_MAP: Record<string, LucideIcon> = {
   'ai-writer': Sparkles,
   'ai-resume-coach': UserCheck,
   'ai-translator': Languages,
+  'age-calculator': CalendarClock,
+  'emi-calculator': Calculator,
+  'bmi-calculator': Activity,
+  'percentage-calculator': Percent,
+  'case-converter': CaseSensitive,
+  'text-diff-checker': GitCompareArrows,
 };
 
 /** Per-tool vibrant solid badge colors so every tool card in the grid is immediately scannable */
@@ -237,6 +249,12 @@ const TOOL_SOLID_CLASS: Record<string, string> = {
   'ai-writer': 'bg-[var(--icon-indigo)] text-white',
   'ai-resume-coach': 'bg-[var(--icon-blue)] text-white',
   'ai-translator': 'bg-[var(--icon-purple)] text-white',
+  'age-calculator': 'bg-[var(--icon-amber)] text-[var(--icon-amber-ink)]',
+  'emi-calculator': 'bg-[var(--icon-emerald)] text-white',
+  'bmi-calculator': 'bg-[var(--icon-teal)] text-white',
+  'percentage-calculator': 'bg-[var(--icon-blue)] text-white',
+  'case-converter': 'bg-[var(--icon-indigo)] text-white',
+  'text-diff-checker': 'bg-[var(--icon-coral)] text-white',
 };
 
 /** Crisp inline SVG diagonal arrow marks for dual conversion tiles */

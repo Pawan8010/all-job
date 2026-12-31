@@ -23,17 +23,22 @@ import {
   recordAnalyticsEvent,
   saveConfig,
 } from './server/configStore.ts';
+import { TOOL_BY_SLUG, TOOL_CATALOG } from './src/data/catalog.ts';
+import { GUIDE_BY_SLUG } from './src/data/guides.ts';
+import { PRODUCT_PAGE_BY_SLUG } from './src/data/productPages.ts';
 import {
   compressPdfWithGhostscript,
-  convertOfficeToPdf,
+  convertOfficeToPdfWithFallback,
   convertPdfToDocx,
   convertPdfToExcel,
   convertPdfToPptx,
   DependencyMissingError,
+  DocumentProcessingError,
+  InvalidPasswordError,
   ocrPdfWithOcrmypdf,
   probeCapabilities,
-  protectPdfWithQpdf,
-  unlockPdfWithQpdf,
+  protectPdfWithFallback,
+  unlockPdfWithFallback,
 } from './server/converters.ts';
 import {
   authorizeJob,
@@ -201,6 +206,12 @@ const PUBLIC_SITEMAP_PATHS = [
   '/password-generator',
   '/json-formatter',
   '/text-to-speech',
+  '/age-calculator',
+  '/emi-calculator',
+  '/bmi-calculator',
+  '/percentage-calculator',
+  '/case-converter',
+  '/text-diff-checker',
   '/jpg-to-png',
   '/png-to-jpg',
   '/webp-converter',
@@ -223,9 +234,33 @@ const PUBLIC_SITEMAP_PATHS = [
   '/guides/how-to-convert-images-to-pdf',
   '/guides/how-to-make-scanned-pdfs-searchable',
   '/guides/how-to-protect-pdf',
+  '/about',
+  '/contact',
   '/privacy',
-  '/diagnostics',
+  '/terms',
 ];
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function resolvePublicOrigin(domain: string): string {
+  const cleanDomain = domain.trim().replace(/[^a-zA-Z0-9.-]/g, '');
+  if (cleanDomain) return `https://${cleanDomain}`;
+  const envOrigin = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (/^https?:\/\/[^/\s]+$/.test(envOrigin)) return envOrigin;
+  return 'https://amchi.novesta.online';
+}
+
+function trimSeoDescription(raw: string): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  if (clean.length <= 160) return clean;
+  return `${clean.slice(0, 157).replace(/\s+\S*$/, '')}...`;
+}
 
 function checkUploadSize(req: Request, res: Response): boolean {
   const maxMb = getConfig().limits.maxUploadMb || 25;
@@ -289,7 +324,7 @@ export function createApp() {
   app.get('/ads.txt', (_req, res) => {
     const cfg = getConfig();
     const rawId = cfg.ads.clientId.trim();
-    if (!cfg.ads.enabled || !/^ca-pub-\d{10,20}$/.test(rawId)) {
+    if (!/^ca-pub-\d{10,20}$/.test(rawId)) {
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       return res
         .status(404)
@@ -301,14 +336,18 @@ export function createApp() {
   });
 
   app.get('/robots.txt', (_req, res) => {
-    const domain = getConfig().branding.domain || 'amchi.novesta.online';
+    const domain = (getConfig().branding.domain || 'amchi.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
+    const origin = resolvePublicOrigin(domain);
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
-    return res.send(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: https://${domain}/sitemap.xml\n`);
+    return res.send(
+      `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /account\nDisallow: /signin\nDisallow: /signup\nDisallow: /login\nDisallow: /diagnostics\n\nSitemap: ${origin}/sitemap.xml\n`
+    );
   });
 
   app.get('/sitemap.xml', (_req, res) => {
     const domain = (getConfig().branding.domain || 'amchi.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
+    const origin = resolvePublicOrigin(domain);
     const today = new Date().toISOString().slice(0, 10);
     const SUITE_SET = new Set([
       '/pdf-tools', '/word-tools', '/excel-tools', '/slides-tools',
@@ -316,7 +355,7 @@ export function createApp() {
     ]);
     const urls = PUBLIC_SITEMAP_PATHS.map((p) => {
       const priority = p === '/' ? '1.0' : SUITE_SET.has(p) ? '0.9' : p.startsWith('/guides') ? '0.7' : '0.8';
-      return `  <url><loc>https://${domain}${p}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${priority}</priority></url>`;
+      return `  <url><loc>${origin}${p}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>${priority}</priority></url>`;
     }).join('\n');
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -372,6 +411,18 @@ export function createApp() {
         code: err.code,
         dependency: err.dependency,
         installHint: err.installHint,
+      });
+    }
+    if (err instanceof InvalidPasswordError) {
+      return res.status(422).json({
+        error: err.message,
+        code: err.code,
+      });
+    }
+    if (err instanceof DocumentProcessingError) {
+      return res.status(422).json({
+        error: err.message,
+        code: err.code,
       });
     }
     if (err && typeof err === 'object' && 'code' in err && err.code === 'QUEUE_BUSY') {
@@ -576,9 +627,10 @@ export function createApp() {
         }
       }
 
-      const outputBuffer = await runWithConcurrencyLimit(() =>
-        convertOfficeToPdf(req.file!.buffer, ext as '.docx' | '.doc' | '.xlsx' | '.xls' | '.pptx' | '.ppt' | '.odt' | '.ods' | '.odp')
+      const converted = await runWithConcurrencyLimit(() =>
+        convertOfficeToPdfWithFallback(req.file!.buffer, ext as '.docx' | '.doc' | '.xlsx' | '.xls' | '.pptx' | '.ppt' | '.odt' | '.ods' | '.odp')
       );
+      const outputBuffer = converted.buffer;
       const outputFilename = sanitizeDownloadFilename(req.file.originalname, 'pdf');
       const { job, accessToken } = await createEphemeralJob({
         operation: 'office-to-pdf',
@@ -587,6 +639,7 @@ export function createApp() {
         mimeType: 'application/pdf',
         outputBuffer,
         inputBytes: req.file.size,
+        metadata: { engine: converted.engine },
       });
 
       return res.status(201).json({
@@ -598,6 +651,7 @@ export function createApp() {
         mimeType: job.mimeType,
         inputBytes: job.inputBytes,
         outputBytes: job.outputBytes,
+        engine: converted.engine,
         expiresAt: new Date(job.expiresAt).toISOString(),
         downloadUrl: `/api/jobs/${job.id}/download`,
       });
@@ -655,9 +709,10 @@ export function createApp() {
       }
       const parsed = passwordSchema.safeParse(req.body || {});
       if (!parsed.success) return res.status(400).json({ error: 'Please enter a valid password.', code: 'INVALID_PASSWORD' });
-      const outputBuffer = await runWithConcurrencyLimit(() =>
-        protectPdfWithQpdf(req.file!.buffer, parsed.data.password)
+      const protectedResult = await runWithConcurrencyLimit(() =>
+        protectPdfWithFallback(req.file!.buffer, parsed.data.password)
       );
+      const outputBuffer = protectedResult.buffer;
       const outputFilename = sanitizeDownloadFilename(
         `${path.basename(req.file.originalname || 'document').replace(/\.pdf$/i, '')}-protected`,
         'pdf'
@@ -669,6 +724,7 @@ export function createApp() {
         mimeType: 'application/pdf',
         outputBuffer,
         inputBytes: req.file.size,
+        metadata: { engine: protectedResult.engine },
       });
       return res.status(201).json({
         jobId: job.id,
@@ -679,6 +735,7 @@ export function createApp() {
         mimeType: job.mimeType,
         inputBytes: job.inputBytes,
         outputBytes: job.outputBytes,
+        engine: protectedResult.engine,
         expiresAt: new Date(job.expiresAt).toISOString(),
         downloadUrl: `/api/jobs/${job.id}/download`,
       });
@@ -696,9 +753,10 @@ export function createApp() {
       }
       const parsed = passwordSchema.safeParse(req.body || {});
       if (!parsed.success) return res.status(400).json({ error: 'Please enter the PDF password.', code: 'INVALID_PASSWORD' });
-      const outputBuffer = await runWithConcurrencyLimit(() =>
-        unlockPdfWithQpdf(req.file!.buffer, parsed.data.password)
+      const unlockedResult = await runWithConcurrencyLimit(() =>
+        unlockPdfWithFallback(req.file!.buffer, parsed.data.password)
       );
+      const outputBuffer = unlockedResult.buffer;
       const outputFilename = sanitizeDownloadFilename(
         `${path.basename(req.file.originalname || 'document').replace(/\.pdf$/i, '')}-unlocked`,
         'pdf'
@@ -710,6 +768,7 @@ export function createApp() {
         mimeType: 'application/pdf',
         outputBuffer,
         inputBytes: req.file.size,
+        metadata: { engine: unlockedResult.engine },
       });
       return res.status(201).json({
         jobId: job.id,
@@ -720,6 +779,7 @@ export function createApp() {
         mimeType: job.mimeType,
         inputBytes: job.inputBytes,
         outputBytes: job.outputBytes,
+        engine: unlockedResult.engine,
         expiresAt: new Date(job.expiresAt).toISOString(),
         downloadUrl: `/api/jobs/${job.id}/download`,
       });
@@ -960,8 +1020,10 @@ async function startServer() {
         const isKnown =
           SITEMAP_PATH_SET.has(cleanPath) ||
           ADMIN_SPA_PATHS.has(cleanPath) ||
-          ACCOUNT_SPA_PATHS.has(cleanPath);
+          ACCOUNT_SPA_PATHS.has(cleanPath) ||
+          cleanPath === '/diagnostics';
         const domain = (getConfig().branding.domain || 'amchi.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
+        const origin = resolvePublicOrigin(domain);
         let html = fs.readFileSync(indexPath, 'utf8');
         if (!isKnown) {
           html = html
@@ -973,39 +1035,177 @@ async function startServer() {
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
           return res.status(404).send(html);
         }
-        if (ACCOUNT_SPA_PATHS.has(cleanPath)) {
+        if (ACCOUNT_SPA_PATHS.has(cleanPath) || cleanPath === '/diagnostics' || ADMIN_SPA_PATHS.has(cleanPath)) {
+          const noIndexTitle =
+            cleanPath === '/diagnostics'
+              ? 'System Diagnostics | AmchiPDF'
+              : ADMIN_SPA_PATHS.has(cleanPath)
+              ? 'Owner Admin Console | AmchiPDF'
+              : cleanPath === '/signup'
+              ? 'Create Account | AmchiPDF'
+              : 'Account &amp; Sign In | AmchiPDF';
           html = html
-            .replace(
-              /<title>[\s\S]*?<\/title>/i,
-              cleanPath === '/signup'
-                ? '<title>Create Account | AmchiPDF</title>'
-                : '<title>Account &amp; Sign In | AmchiPDF</title>'
-            )
+            .replace(/<title>[\s\S]*?<\/title>/i, `<title>${noIndexTitle}</title>`)
             .replace(
               /<meta\s+name="robots"\s+content="[^"]*"\s*\/>/i,
               '<meta name="robots" content="noindex, follow" />'
             );
-        }
-        if (cleanPath !== '/' && SITEMAP_PATH_SET.has(cleanPath)) {
-          const pretty = cleanPath
-            .slice(1)
-            .split('/')
-            .pop()!
-            .split('-')
-            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-            .join(' ');
-          const pageTitle = `${pretty} – Free Online Tool | AmchiPDF`;
-          const pageDesc = `Use ${pretty} free online in your browser with AmchiPDF. Fast, private, no watermarks, and no sign-up required.`;
-          const canonical = `https://${domain}${cleanPath}`;
+        } else if (cleanPath !== '/' && SITEMAP_PATH_SET.has(cleanPath)) {
+          const tool = TOOL_BY_SLUG.get(cleanPath);
+          const productPage = PRODUCT_PAGE_BY_SLUG.get(cleanPath);
+          const guide = GUIDE_BY_SLUG.get(cleanPath);
+          const canonical = `${origin}${cleanPath}`;
+          let pageTitle = 'AmchiPDF – Free Online Document Tools';
+          let pageDesc = `Use ${TOOL_CATALOG.length} free online PDF, Office, Image, and AI document tools with zero watermarks.`;
+          let routeLdGraph: Array<Record<string, unknown>> = [];
+
+          if (tool) {
+            pageTitle = `${tool.title} – Free Online Tool | AmchiPDF`;
+            pageDesc = trimSeoDescription(`${tool.description} Free online, fast, and no watermarks.`);
+            const suite = PRODUCT_PAGE_BY_SLUG.get(`/${tool.category}-tools`);
+            const items: Array<Record<string, unknown>> = [
+              { '@type': 'ListItem', position: 1, name: 'AmchiPDF', item: `${origin}/` },
+            ];
+            if (suite) {
+              items.push({ '@type': 'ListItem', position: 2, name: suite.label, item: `${origin}${suite.slug}` });
+            }
+            items.push({ '@type': 'ListItem', position: suite ? 3 : 2, name: tool.title, item: canonical });
+            routeLdGraph = [
+              { '@type': 'BreadcrumbList', itemListElement: items },
+              {
+                '@type': 'SoftwareApplication',
+                name: tool.title,
+                description: tool.description,
+                url: canonical,
+                applicationCategory: 'UtilitiesApplication',
+                operatingSystem: 'All',
+                offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+              },
+              {
+                '@type': 'FAQPage',
+                mainEntity: [
+                  {
+                    '@type': 'Question',
+                    name: `Is ${tool.title} free to use without watermarks?`,
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text: `Yes. ${tool.title} is completely free on desktop and mobile with no watermarks, subscriptions, or paywalls.`,
+                    },
+                  },
+                  {
+                    '@type': 'Question',
+                    name: `Are my documents kept private when using ${tool.title}?`,
+                    acceptedAnswer: {
+                      '@type': 'Answer',
+                      text:
+                        tool.execution === 'device'
+                          ? `${tool.title} runs directly inside your browser memory. Your files are not uploaded to a remote server.`
+                          : `${tool.title} processes files securely over HTTPS and removes temporary files automatically after you download your result.`,
+                    },
+                  },
+                ],
+              },
+            ];
+          } else if (productPage) {
+            pageTitle = `${productPage.label} – Free Online Suite | AmchiPDF`;
+            pageDesc = trimSeoDescription(productPage.description);
+            routeLdGraph = [
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: 'AmchiPDF', item: `${origin}/` },
+                  { '@type': 'ListItem', position: 2, name: productPage.label, item: canonical },
+                ],
+              },
+            ];
+          } else if (guide) {
+            pageTitle = `${guide.title} | AmchiPDF Guides`;
+            pageDesc = trimSeoDescription(guide.summary);
+            routeLdGraph = [
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  { '@type': 'ListItem', position: 1, name: 'AmchiPDF', item: `${origin}/` },
+                  { '@type': 'ListItem', position: 2, name: 'Guides', item: `${origin}/guides` },
+                  { '@type': 'ListItem', position: 3, name: guide.title, item: canonical },
+                ],
+              },
+              {
+                '@type': 'HowTo',
+                name: guide.title,
+                description: guide.summary,
+                step: guide.steps.map((s, idx) => ({
+                  '@type': 'HowToStep',
+                  position: idx + 1,
+                  name: s.heading,
+                  text: s.body,
+                })),
+              },
+              {
+                '@type': 'FAQPage',
+                mainEntity: guide.faqs.map((f) => ({
+                  '@type': 'Question',
+                  name: f.question,
+                  acceptedAnswer: { '@type': 'Answer', text: f.answer },
+                })),
+              },
+            ];
+          } else if (cleanPath === '/tools') {
+            pageTitle = `All ${TOOL_CATALOG.length} Free PDF, AI & File Tools | AmchiPDF`;
+            pageDesc = `Browse all ${TOOL_CATALOG.length} free AmchiPDF tools for PDF, Word, Excel, Slides, Images, OCR, Signatures, Resumes, Invoices, and AI.`;
+          } else if (cleanPath === '/ai-directory') {
+            pageTitle = 'AI Tools & Coding CLIs Directory | AmchiPDF';
+            pageDesc = 'Compare top AI assistants, coding CLIs, image generators, and local AI models with verified links and best-for recommendations.';
+          } else if (cleanPath === '/google-workspace') {
+            pageTitle = 'Google Drive, Docs, Sheets & Slides Hub | AmchiPDF';
+            pageDesc = 'Browse Google Drive files, preview Docs, Sheets, and Slides, convert to PDF or Office, and save back to Drive.';
+          } else if (cleanPath === '/guides') {
+            pageTitle = 'PDF & Document Guides & Tutorials | AmchiPDF';
+            pageDesc = 'Step-by-step guides for merging, compressing, splitting, converting, signing, OCR, and securing PDFs.';
+          } else if (cleanPath === '/about') {
+            pageTitle = 'About Us | AmchiPDF';
+            pageDesc = 'Learn about AmchiPDF, our mission to provide free, watermark-free document and utility tools, and our browser-first privacy approach.';
+          } else if (cleanPath === '/contact') {
+            pageTitle = 'Contact Us | AmchiPDF';
+            pageDesc = 'Get in touch with AmchiPDF for tool feedback, bug reports, feature requests, or privacy and advertising inquiries.';
+          } else if (cleanPath === '/terms') {
+            pageTitle = 'Terms of Service | AmchiPDF';
+            pageDesc = 'Terms governing your use of AmchiPDF free online document, office, image, and utility tools.';
+          } else if (cleanPath === '/privacy') {
+            pageTitle = 'Privacy & Security Policy | AmchiPDF';
+            pageDesc = 'How AmchiPDF processes files locally, handles Google AdSense cookies and opt-out options, and automatically deletes temporary server files.';
+          }
+
+          const escTitle = escapeHtmlAttr(pageTitle);
+          const escDesc = escapeHtmlAttr(pageDesc);
+          const escCanonical = escapeHtmlAttr(canonical);
           html = html
-            .replace(/<title>[\s\S]*?<\/title>/i, `<title>${pageTitle}</title>`)
-            .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/>/i, `<meta name="description" content="${pageDesc}" />`)
-            .replace(/<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/i, `<meta property="og:title" content="${pageTitle}" />`)
-            .replace(/<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/i, `<meta property="og:description" content="${pageDesc}" />`)
-            .replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/i, `<meta property="og:url" content="${canonical}" />`)
-            .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/i, `<meta name="twitter:title" content="${pageTitle}" />`)
-            .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/i, `<meta name="twitter:description" content="${pageDesc}" />`)
-            .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${canonical}" />`);
+            .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escTitle}</title>`)
+            .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/>/i, `<meta name="description" content="${escDesc}" />`)
+            .replace(/<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/i, `<meta property="og:title" content="${escTitle}" />`)
+            .replace(/<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/i, `<meta property="og:description" content="${escDesc}" />`)
+            .replace(/<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/i, `<meta property="og:url" content="${escCanonical}" />`)
+            .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/i, `<meta name="twitter:title" content="${escTitle}" />`)
+            .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/i, `<meta name="twitter:description" content="${escDesc}" />`)
+            .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${escCanonical}" />`);
+
+          if (tool && tool.keywords.length > 0) {
+            const escKeywords = escapeHtmlAttr(
+              [tool.title, ...tool.keywords, 'free online tool', 'AmchiPDF'].join(', ')
+            );
+            html = html.replace(
+              /<meta\s+name="keywords"\s+content="[^"]*"\s*\/>/i,
+              `<meta name="keywords" content="${escKeywords}" />`
+            );
+          }
+
+          if (routeLdGraph.length > 0) {
+            const safeLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': routeLdGraph }).replace(/</g, '\\u003c');
+            html = html.replace(
+              '</head>',
+              `    <script id="amchi-route-ldjson" type="application/ld+json">${safeLd}</script>\n  </head>`
+            );
+          }
         }
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         return res.status(200).send(html);

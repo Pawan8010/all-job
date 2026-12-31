@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { AmchiLogo, type AmchiBrandId } from './AmchiLogo';
 import { TOOL_CATALOG, type ToolDefinition } from '../data/catalog';
-import { AdSlot } from './AdSlot';
+import { AdBanner } from './AdBanner';
 import { useFirebaseAuth } from './FirebaseAuthContext';
 import { PRODUCT_CLASSES, ToolIconBadge } from './ToolIconBadge';
 import { AiLogoMarquee } from './AiLogoMarquee';
@@ -166,6 +166,12 @@ const FILTER_CATEGORIES: FilterCategory[] = [
       'resume-builder',
       'invoice-generator',
       'qr-code-generator',
+      'age-calculator',
+      'emi-calculator',
+      'bmi-calculator',
+      'percentage-calculator',
+      'case-converter',
+      'text-diff-checker',
       'word-counter',
       'password-generator',
       'json-formatter',
@@ -678,8 +684,13 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
         </div>
       </section>
 
+      {/* Top Home Banner: between hero and tool grid with 24px vertical breathing room */}
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+        <AdBanner slotName="HOME_BANNER" format="horizontal" pathname="/" />
+      </div>
+
       {/* Main Signature iLovePDF Flat Tool Grid — Immediately Above the Fold */}
-      <main className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8">
         {/* Compact Inline Favorites & Recent Shortcuts Strip (when populated & not filtering) */}
         {!isFiltering && (savedFavoriteTools.length > 0 || savedRecentTools.length > 0) && (
           <div className="mb-5 pb-4 border-b border-line flex flex-wrap items-center gap-x-5 gap-y-2.5 text-[13px]">
@@ -775,10 +786,6 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
           </div>
         )}
 
-        {/* Clean Mid-Page AdSlot */}
-        <div className="mt-8">
-          <AdSlot key="home-ad-mid" placement="home" pathname="/" format="horizontal" />
-        </div>
       </main>
 
       {/* AI Document Studio Try-It Bar & Dual Alternating Wave AI Logo Marquee */}
@@ -871,7 +878,8 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
           </section>
         </RevealBlock>
 
-        <AdSlot key="home-ad-bottom" placement="home" pathname="/" format="auto" />
+        {/* Bottom Home Banner: below tool grid before footer */}
+        <AdBanner slotName="HOME_BANNER" format="horizontal" pathname="/" />
 
         {/* Account Strip */}
         <RevealBlock>

@@ -120,7 +120,7 @@ export function AccountPage({
               {[
                 {
                   title: 'Instant tool pinning',
-                  desc: 'Star any of our 64 tools so they appear right at the top of your home page.',
+                  desc: 'Star any of our 70 tools so they appear right at the top of your home page.',
                 },
                 {
                   title: 'Recent workflow history',

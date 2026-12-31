@@ -549,7 +549,9 @@ export async function applyAnnotationsToPdf(
     Courier: await doc.embedFont(StandardFonts.Courier),
   };
 
+  const totalPages = doc.getPageCount();
   for (const ann of annotations) {
+    if (!Number.isInteger(ann.pageIndex) || ann.pageIndex < 0 || ann.pageIndex >= totalPages) continue;
     const page = doc.getPage(ann.pageIndex);
     if (!page) continue;
 
@@ -700,18 +702,22 @@ export async function applyAnnotationsToPdf(
     }
 
     if (ann.kind === 'image' && ann.imageDataUrl && ann.width && ann.height) {
-      const { bytes, isPng } = dataUrlToBytes(ann.imageDataUrl);
-      const embedded = isPng ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-      const w = ann.width * pageW;
-      const h = ann.height * pageH;
-      page.drawImage(embedded, {
-        x: ann.x * pageW,
-        y: pageH - ann.y * pageH - h,
-        width: w,
-        height: h,
-        opacity,
-        rotate: ann.rotation ? degrees(ann.rotation) : undefined,
-      });
+      try {
+        const { bytes, isPng } = dataUrlToBytes(ann.imageDataUrl);
+        const embedded = isPng ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+        const w = ann.width * pageW;
+        const h = ann.height * pageH;
+        page.drawImage(embedded, {
+          x: ann.x * pageW,
+          y: pageH - ann.y * pageH - h,
+          width: w,
+          height: h,
+          opacity,
+          rotate: ann.rotation ? degrees(ann.rotation) : undefined,
+        });
+      } catch {
+        // Skip malformed or unsupported embedded image annotation safely
+      }
     }
   }
 

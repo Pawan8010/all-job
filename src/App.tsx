@@ -1,7 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import { AdBanner } from './components/AdBanner';
 import { AdProvider } from './components/AdProvider';
 import { AdSlot } from './components/AdSlot';
+import { ToolContentSection } from './components/ToolContentSection';
 import { AuthModal } from './components/AuthModal';
 import { ConsentManager } from './components/ConsentManager';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -48,11 +50,17 @@ const GlobalUtilityTools = lazy(() =>
 const AiToolsWorkspace = lazy(() =>
   import('./components/tools/AiToolsWorkspace').then((m) => ({ default: m.AiToolsWorkspace }))
 );
+const HighReachTools = lazy(() =>
+  import('./components/tools/HighReachTools').then((m) => ({ default: m.HighReachTools }))
+);
 const GuidesPage = lazy(() => import('./components/GuidesPage').then((m) => ({ default: m.GuidesPage })));
 const DiagnosticsPage = lazy(() =>
   import('./components/DiagnosticsPage').then((m) => ({ default: m.DiagnosticsPage }))
 );
 const PrivacyPage = lazy(() => import('./components/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const AboutPage = lazy(() => import('./components/SiteInfoPages').then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import('./components/SiteInfoPages').then((m) => ({ default: m.ContactPage })));
+const TermsPage = lazy(() => import('./components/SiteInfoPages').then((m) => ({ default: m.TermsPage })));
 const AdminDashboard = lazy(() =>
   import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
 );
@@ -91,6 +99,9 @@ function isKnownAppRoute(pathname: string): boolean {
     pathname === '/google-workspace' ||
     pathname === '/guides' ||
     pathname === '/diagnostics' ||
+    pathname === '/about' ||
+    pathname === '/contact' ||
+    pathname === '/terms' ||
     pathname === '/privacy'
   ) {
     return true;
@@ -209,9 +220,18 @@ function AppShell({
     } else if (pathname === '/diagnostics') {
       title = 'System Diagnostics & Engine Status | AmchiPDF';
       description = 'Live status of browser and server document conversion engines powering AmchiPDF.';
+    } else if (pathname === '/about') {
+      title = 'About Us | AmchiPDF';
+      description = 'Learn about AmchiPDF, our mission to provide free, watermark-free document and utility tools, and our browser-first privacy model.';
+    } else if (pathname === '/contact') {
+      title = 'Contact Us | AmchiPDF';
+      description = 'Contact AmchiPDF for bug reports, feature requests, privacy inquiries, or advertising questions.';
+    } else if (pathname === '/terms') {
+      title = 'Terms of Service | AmchiPDF';
+      description = 'Terms governing your use of AmchiPDF free online document, office, image, and utility tools.';
     } else if (pathname === '/privacy') {
       title = 'Privacy & Security Policy | AmchiPDF';
-      description = 'How AmchiPDF processes files locally when possible and isolates temporary server conversions.';
+      description = 'How AmchiPDF processes files locally, discloses Google AdSense cookies and opt-out settings, and isolates temporary server conversions.';
     } else if (pathname.startsWith('/admin')) {
       title = 'Owner Admin Console | AmchiPDF';
       description = 'Owner-only configuration, analytics, processing health, and ad placement dashboard.';
@@ -235,7 +255,10 @@ function AppShell({
     };
     setMeta(
       'meta[name="robots"]',
-      !knownRoute || pathname.startsWith('/admin') || VALID_ACCOUNT_PATHS.has(pathname)
+      !knownRoute ||
+        pathname.startsWith('/admin') ||
+        pathname === '/diagnostics' ||
+        VALID_ACCOUNT_PATHS.has(pathname)
         ? 'noindex, follow'
         : 'index, follow, max-image-preview:large, max-snippet:-1'
     );
@@ -245,6 +268,9 @@ function AppShell({
         : `https://${domain}`;
     const canonicalUrl = `${liveOrigin}${pathname === '/' ? '/' : pathname}`;
     setMeta('meta[name="description"]', description);
+    if (tool && tool.keywords.length > 0) {
+      setMeta('meta[name="keywords"]', [tool.title, ...tool.keywords, 'free online tool', 'AmchiPDF'].join(', '));
+    }
     setMeta('meta[property="og:title"]', title);
     setMeta('meta[property="og:description"]', description);
     setMeta('meta[property="og:url"]', canonicalUrl);
@@ -259,7 +285,7 @@ function AppShell({
     canonical.href = canonicalUrl;
 
     let routeLd = document.getElementById('amchi-route-ldjson') as HTMLScriptElement | null;
-    if (tool || productPage) {
+    if (tool || productPage || guide) {
       if (!routeLd) {
         routeLd = document.createElement('script');
         routeLd.id = 'amchi-route-ldjson';
@@ -268,13 +294,18 @@ function AppShell({
       }
       const suite = tool ? PRODUCT_PAGE_BY_SLUG.get(`/${tool.category}-tools`) : productPage;
       const items: Array<Record<string, unknown>> = [
-        { '@type': 'ListItem', position: 1, name: 'AmchiPDF', item: `https://${domain}/` },
+        { '@type': 'ListItem', position: 1, name: 'AmchiPDF', item: `${liveOrigin}/` },
       ];
-      if (suite) {
-        items.push({ '@type': 'ListItem', position: 2, name: suite.label, item: `https://${domain}${suite.slug}` });
-      }
-      if (tool) {
-        items.push({ '@type': 'ListItem', position: suite ? 3 : 2, name: tool.title, item: canonicalUrl });
+      if (guide) {
+        items.push({ '@type': 'ListItem', position: 2, name: 'Guides', item: `${liveOrigin}/guides` });
+        items.push({ '@type': 'ListItem', position: 3, name: guide.title, item: canonicalUrl });
+      } else {
+        if (suite) {
+          items.push({ '@type': 'ListItem', position: 2, name: suite.label, item: `${liveOrigin}${suite.slug}` });
+        }
+        if (tool) {
+          items.push({ '@type': 'ListItem', position: suite ? 3 : 2, name: tool.title, item: canonicalUrl });
+        }
       }
       const graph: Array<Record<string, unknown>> = [
         { '@type': 'BreadcrumbList', itemListElement: items },
@@ -288,6 +319,55 @@ function AppShell({
           applicationCategory: 'UtilitiesApplication',
           operatingSystem: 'All',
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+        });
+        graph.push({
+          '@type': 'FAQPage',
+          mainEntity: [
+            {
+              '@type': 'Question',
+              name: `Is ${tool.title} free to use without watermarks?`,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: `Yes. ${tool.title} is completely free on desktop and mobile with no watermarks, subscriptions, or paywalls.`,
+              },
+            },
+            {
+              '@type': 'Question',
+              name: `Are my documents kept private when using ${tool.title}?`,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text:
+                  tool.execution === 'device'
+                    ? `${tool.title} runs directly inside your browser memory. Your files are not uploaded to a remote server.`
+                    : `${tool.title} processes files securely over HTTPS and removes temporary files automatically after you download your result.`,
+              },
+            },
+            {
+              '@type': 'Question',
+              name: `What does ${tool.title} do?`,
+              acceptedAnswer: { '@type': 'Answer', text: tool.description },
+            },
+          ],
+        });
+      } else if (guide) {
+        graph.push({
+          '@type': 'HowTo',
+          name: guide.title,
+          description: guide.summary,
+          step: guide.steps.map((s, idx) => ({
+            '@type': 'HowToStep',
+            position: idx + 1,
+            name: s.heading,
+            text: s.body,
+          })),
+        });
+        graph.push({
+          '@type': 'FAQPage',
+          mainEntity: guide.faqs.map((f) => ({
+            '@type': 'Question',
+            name: f.question,
+            acceptedAnswer: { '@type': 'Answer', text: f.answer },
+          })),
         });
       }
       routeLd.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
@@ -355,8 +435,20 @@ function AppShell({
       return <DiagnosticsPage />;
     }
 
+    if (pathname === '/about') {
+      return <AboutPage onNavigate={navigate} />;
+    }
+
+    if (pathname === '/contact') {
+      return <ContactPage onNavigate={navigate} />;
+    }
+
+    if (pathname === '/terms') {
+      return <TermsPage onNavigate={navigate} />;
+    }
+
     if (pathname === '/privacy') {
-      return <PrivacyPage />;
+      return <PrivacyPage onNavigate={navigate} />;
     }
 
     if (VALID_ACCOUNT_PATHS.has(pathname)) {
@@ -464,6 +556,7 @@ function AppShell({
                 | 'unlock-pdf'
                 | 'ocr-pdf'
             }
+            onNavigate={navigate}
           />
         );
         break;
@@ -594,11 +687,32 @@ function AppShell({
           />
         );
         break;
+      case '/age-calculator':
+      case '/emi-calculator':
+      case '/bmi-calculator':
+      case '/percentage-calculator':
+      case '/case-converter':
+      case '/text-diff-checker':
+        content = (
+          <HighReachTools
+            key={pathname}
+            toolId={
+              pathname.slice(1) as
+                | 'age-calculator'
+                | 'emi-calculator'
+                | 'bmi-calculator'
+                | 'percentage-calculator'
+                | 'case-converter'
+                | 'text-diff-checker'
+            }
+          />
+        );
+        break;
       default:
         return <NotFoundPage currentPath={pathname} onNavigate={navigate} />;
     }
 
-    const showToolFooterAd =
+    const showToolAds =
       pathname !== '/edit-pdf' &&
       pathname !== '/sign-pdf' &&
       pathname !== '/word-editor' &&
@@ -606,12 +720,28 @@ function AppShell({
 
     return (
       <>
-        {content}
-        {showToolFooterAd && (
-          <div className="max-w-[1040px] mx-auto px-4 sm:px-6 mt-8">
-            <AdSlot key={`tool-ad-${pathname}`} placement="tool" pathname={pathname} format="auto" />
+        {showToolAds && (
+          <div className="max-w-[1040px] mx-auto px-4 sm:px-6 pt-2">
+            <AdBanner
+              key={`tool-top-${pathname}`}
+              slotName="TOOL_TOP"
+              format="horizontal"
+              pathname={pathname}
+            />
           </div>
         )}
+        {content}
+        {showToolAds && (
+          <div className="max-w-[1040px] mx-auto px-4 sm:px-6 mt-4">
+            <AdBanner
+              key={`tool-bottom-${pathname}`}
+              slotName="TOOL_BOTTOM"
+              format="horizontal"
+              pathname={pathname}
+            />
+          </div>
+        )}
+        {showToolAds && tool && <ToolContentSection tool={tool} />}
       </>
     );
   };

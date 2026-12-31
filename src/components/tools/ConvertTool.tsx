@@ -278,27 +278,19 @@ export function ConvertTool({
 
       {tab === 'office' && (
         <div className="space-y-4">
-          {caps && !caps.libreoffice.available && (
-            <div className="p-4 rounded-xl bg-warn/10 border border-warn/30 text-sm text-warn-text">
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-warn-text" />
-                <div>
-                  <p className="font-semibold">LibreOffice is not installed in this environment</p>
-                  <p className="mt-1 text-[13px]">
-                    AmchiPDF does not simulate Office-to-PDF conversion. The backend endpoint <code className="font-mono text-xs">POST /api/convert/office-to-pdf</code> is implemented and returns HTTP 503 until <code className="font-mono text-xs">soffice</code> is installed on the host.
-                  </p>
-                  <pre className="mt-2.5 p-2.5 rounded-lg bg-[#141413] text-[#f7f7f5] font-mono text-xs overflow-x-auto">
-                    {caps.libreoffice.installHint}
-                  </pre>
-                </div>
-              </div>
-            </div>
-          )}
+          <div className="text-[13px] text-ink-muted flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-ok-text shrink-0" />
+            <span>
+              {caps?.libreoffice.available
+                ? 'Ready — powered by headless LibreOffice on the server.'
+                : 'Available now — .docx, .xlsx, .xls, .ods, and .pptx convert directly via our built-in server engine (legacy .doc/.ppt/.odt/.odp need LibreOffice).'}
+            </span>
+          </div>
 
           <FileDropzone
-            accept=".docx,.doc,.xlsx,.xls,.pptx,.ppt,.odt"
-            label="Upload an Office document (DOCX, XLSX, PPTX, ODT)"
-            hint="Verified by ZIP/OLE container magic bytes before passing to headless LibreOffice."
+            accept=".docx,.xlsx,.xls,.pptx,.ods,.doc,.ppt,.odt"
+            label="Upload an Office document (DOCX, XLSX, XLS, PPTX, ODS)"
+            hint={`Verified by container magic bytes and ZIP safety checks before conversion. Max ${caps?.maxUploadMb ?? 25} MB.`}
             onFiles={(files) => void runOfficeToPdf(files[0])}
             disabled={busy}
           />

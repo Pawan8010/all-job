@@ -380,19 +380,19 @@ export function OfficeSuiteTools({ toolId }: { toolId: OfficeToolId }) {
       title: 'Word to PDF',
       color: '#2563EB',
       accept: '.docx,.doc,.odt',
-      desc: 'Convert Word documents to PDF using headless LibreOffice on the server.',
+      desc: 'Convert Word (.docx) documents into clean paginated PDF files securely on the server.',
     },
     'excel-to-pdf': {
       title: 'Excel to PDF',
       color: '#15803D',
       accept: '.xlsx,.xls,.ods',
-      desc: 'Convert Excel spreadsheets to PDF using headless LibreOffice on the server.',
+      desc: 'Convert Excel spreadsheets (.xlsx/.xls/.ods) into landscape PDF files securely on the server.',
     },
     'powerpoint-to-pdf': {
       title: 'PowerPoint to PDF',
       color: '#EA580C',
       accept: '.pptx,.ppt,.odp',
-      desc: 'Convert presentations to PDF using headless LibreOffice on the server.',
+      desc: 'Convert PowerPoint (.pptx) decks into widescreen PDF slides securely on the server.',
     },
   };
   const info = metaMap[toolId];

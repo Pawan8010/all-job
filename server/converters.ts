@@ -11,6 +11,9 @@ import {
   Paragraph,
   TextRun,
 } from 'docx';
+import JSZip from 'jszip';
+import mammoth from 'mammoth';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import * as XLSX from 'xlsx';
 import PptxGenJS from 'pptxgenjs';
 import { getConfig } from './configStore.ts';
@@ -49,6 +52,20 @@ export class DependencyMissingError extends Error {
     super(message);
     this.dependency = dependency;
     this.installHint = installHint;
+  }
+}
+
+export class InvalidPasswordError extends Error {
+  public readonly code = 'INVALID_PASSWORD';
+  constructor(message = 'Incorrect PDF password or unable to decrypt this document.') {
+    super(message);
+  }
+}
+
+export class DocumentProcessingError extends Error {
+  public readonly code = 'INVALID_DOCUMENT';
+  constructor(message = 'This document appears corrupted, damaged, or password-protected and cannot be processed.') {
+    super(message);
   }
 }
 
@@ -173,25 +190,31 @@ export async function compressPdfWithGhostscript(
 
   try {
     await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
-    await execFileAsync(
-      caps.ghostscript.binary,
-      [
-        '-sDEVICE=pdfwrite',
-        '-dCompatibilityLevel=1.4',
-        `-dPDFSETTINGS=${PRESET_MAP[preset]}`,
-        '-dNOPAUSE',
-        '-dQUIET',
-        '-dBATCH',
-        '-dSAFER',
-        `-sOutputFile=${outputPath}`,
-        inputPath,
-      ],
-      { timeout: 45_000, maxBuffer: 1024 * 1024 * 2 }
-    );
+    try {
+      await execFileAsync(
+        caps.ghostscript.binary,
+        [
+          '-sDEVICE=pdfwrite',
+          '-dCompatibilityLevel=1.4',
+          `-dPDFSETTINGS=${PRESET_MAP[preset]}`,
+          '-dNOPAUSE',
+          '-dQUIET',
+          '-dBATCH',
+          '-dSAFER',
+          `-sOutputFile=${outputPath}`,
+          inputPath,
+        ],
+        { timeout: 45_000, maxBuffer: 1024 * 1024 * 2 }
+      );
+    } catch {
+      throw new DocumentProcessingError(
+        'This PDF appears corrupted or password-protected. Unlock it first before compressing.'
+      );
+    }
 
     const compressed = await fs.readFile(outputPath);
     if (compressed.length < 16 || compressed.subarray(0, 5).toString('ascii') !== '%PDF-') {
-      throw new Error('Compression produced an invalid PDF output.');
+      throw new DocumentProcessingError('Compression could not produce a valid PDF from this file.');
     }
     return compressed;
   } finally {
@@ -216,7 +239,21 @@ async function extractPdfStructuredPages(
     verbosity: 0,
   });
 
-  const pdfDoc = await loadingTask.promise;
+  let pdfDoc;
+  try {
+    pdfDoc = await loadingTask.promise;
+  } catch (err) {
+    await loadingTask.destroy().catch(() => {});
+    const msg = err instanceof Error ? err.message : '';
+    if (/password/i.test(msg)) {
+      throw new DocumentProcessingError(
+        'This PDF is password-protected. Please unlock it first before converting.'
+      );
+    }
+    throw new DocumentProcessingError(
+      'This PDF appears corrupted or unreadable and cannot be converted.'
+    );
+  }
   const pages: Array<{ pageNum: number; lines: PositionedLine[] }> = [];
 
   try {
@@ -571,5 +608,388 @@ export async function unlockPdfWithQpdf(inputPdf: Buffer, password: string): Pro
     return await fs.readFile(outputPath);
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });
+  }
+}
+
+function toWinAnsi(raw: string): string {
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/\t/g, '    ')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[^\x20-\x7E\xA1-\xFF\n]/g, '');
+}
+
+function wrapTextToWidth(
+  text: string,
+  font: { widthOfTextAtSize: (t: string, s: number) => number },
+  size: number,
+  maxWidth: number
+): string[] {
+  const clean = toWinAnsi(text);
+  const out: string[] = [];
+  for (const para of clean.split('\n')) {
+    if (!para.trim()) {
+      out.push('');
+      continue;
+    }
+    const words = para.split(/\s+/);
+    let current = '';
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+        current = candidate;
+      } else {
+        if (current) out.push(current);
+        if (font.widthOfTextAtSize(word, size) <= maxWidth) {
+          current = word;
+        } else {
+          // Break very long tokens safely
+          let chunk = '';
+          for (const ch of word) {
+            if (font.widthOfTextAtSize(chunk + ch, size) > maxWidth && chunk) {
+              out.push(chunk);
+              chunk = ch;
+            } else {
+              chunk += ch;
+            }
+          }
+          current = chunk;
+        }
+      }
+    }
+    if (current) out.push(current);
+  }
+  return out;
+}
+
+function decodeXmlEntities(value: string): string {
+  return value
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_m, n) => {
+      const code = Number(n);
+      return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : '';
+    });
+}
+
+async function renderTextLinesToPdf(
+  sections: Array<{ heading?: string; lines: string[]; pageBreakBefore?: boolean }>,
+  options: { width?: number; height?: number; landscape?: boolean; docTitle?: string } = {}
+): Promise<Buffer> {
+  const pdfDoc = await PDFDocument.create();
+  if (options.docTitle) pdfDoc.setTitle(toWinAnsi(options.docTitle).slice(0, 120));
+  pdfDoc.setProducer('AmchiPDF Office Converter');
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+
+  const pageWidth = options.width ?? (options.landscape ? 792 : 612);
+  const pageHeight = options.height ?? (options.landscape ? 445.5 : 792);
+  const marginX = 48;
+  const marginTop = 52;
+  const marginBottom = 46;
+  const maxWidth = pageWidth - marginX * 2;
+  const bodySize = options.landscape ? 12 : 10.5;
+  const lineHeight = options.landscape ? 18 : 15.5;
+  const headingSize = options.landscape ? 20 : 14;
+  const headingLineHeight = options.landscape ? 26 : 20;
+
+  let page = pdfDoc.addPage([pageWidth, pageHeight]);
+  let y = pageHeight - marginTop;
+
+  const drawAccentBar = () => {
+    if (options.landscape) {
+      page.drawRectangle({ x: 0, y: pageHeight - 6, width: pageWidth, height: 6, color: rgb(0.76, 0.22, 0.14) });
+    }
+  };
+  drawAccentBar();
+
+  const ensureSpace = (needed: number) => {
+    if (y - needed < marginBottom) {
+      page = pdfDoc.addPage([pageWidth, pageHeight]);
+      y = pageHeight - marginTop;
+      drawAccentBar();
+    }
+  };
+
+  for (const section of sections) {
+    if (section.pageBreakBefore && pdfDoc.getPageCount() >= 1 && y < pageHeight - marginTop - 4) {
+      page = pdfDoc.addPage([pageWidth, pageHeight]);
+      y = pageHeight - marginTop;
+      drawAccentBar();
+    }
+
+    if (section.heading) {
+      const hLines = wrapTextToWidth(section.heading, bold, headingSize, maxWidth);
+      for (const hl of hLines) {
+        ensureSpace(headingLineHeight);
+        if (hl) {
+          page.drawText(hl, { x: marginX, y, size: headingSize, font: bold, color: rgb(0.08, 0.08, 0.07) });
+        }
+        y -= headingLineHeight;
+      }
+      y -= 6;
+    }
+
+    const bodyLines = section.lines.length > 0 ? section.lines : ['(Empty)'];
+    for (const rawLine of bodyLines) {
+      const wrapped = wrapTextToWidth(rawLine, font, bodySize, maxWidth);
+      for (const wl of wrapped) {
+        ensureSpace(lineHeight);
+        if (wl) {
+          page.drawText(wl, { x: marginX, y, size: bodySize, font, color: rgb(0.18, 0.18, 0.16) });
+        }
+        y -= lineHeight;
+      }
+    }
+    y -= 8;
+  }
+
+  // Footer page numbers
+  const pages = pdfDoc.getPages();
+  pages.forEach((p, idx) => {
+    const label = `AmchiPDF · Page ${idx + 1} of ${pages.length}`;
+    p.drawText(label, {
+      x: marginX,
+      y: 22,
+      size: 8.5,
+      font,
+      color: rgb(0.46, 0.46, 0.44),
+    });
+  });
+
+  const out = await pdfDoc.save();
+  return Buffer.from(out);
+}
+
+/**
+ * Converts Office documents to PDF using LibreOffice when installed,
+ * falling back to native Node.js parsers (mammoth, xlsx, jszip + pdf-lib)
+ * for DOCX, XLSX/XLS/ODS, and PPTX so conversion works out-of-the-box.
+ */
+export async function convertOfficeToPdfWithFallback(
+  inputBuffer: Buffer,
+  extension: '.docx' | '.doc' | '.xlsx' | '.xls' | '.pptx' | '.ppt' | '.odt' | '.ods' | '.odp'
+): Promise<{ buffer: Buffer; engine: 'libreoffice' | 'node' }> {
+  try {
+    const buffer = await convertOfficeToPdf(inputBuffer, extension);
+    return { buffer, engine: 'libreoffice' };
+  } catch (err) {
+    if (!(err instanceof DependencyMissingError)) throw err;
+
+    try {
+      if (extension === '.docx') {
+        const extracted = await mammoth.extractRawText({ buffer: inputBuffer });
+        const text = (extracted.value || '').trim();
+        const lines = text ? text.split(/\r?\n/) : ['(This Word document contains no selectable text.)'];
+        const buffer = await renderTextLinesToPdf([{ lines }], { docTitle: 'Word to PDF Export' });
+        return { buffer, engine: 'node' };
+      }
+
+      if (extension === '.xlsx' || extension === '.xls' || extension === '.ods') {
+        const wb = XLSX.read(inputBuffer, { type: 'buffer' });
+        if (!wb.SheetNames.length) {
+          throw new Error('Spreadsheet contains no sheets.');
+        }
+        const sections = wb.SheetNames.slice(0, 20).map((name, idx) => {
+          const sheet = wb.Sheets[name];
+          const aoa = XLSX.utils.sheet_to_json<Array<string | number | boolean | null>>(sheet, {
+            header: 1,
+            defval: '',
+          });
+          const lines = aoa
+            .slice(0, 400)
+            .map((row) =>
+              row
+                .slice(0, 14)
+                .map((cell) => String(cell ?? '').trim())
+                .join('  |  ')
+                .replace(/\s+\|\s+$/g, '')
+            )
+            .filter((line) => line.replace(/\|/g, '').trim().length > 0);
+          return {
+            heading: `Sheet: ${name}`,
+            lines: lines.length > 0 ? lines : ['(No data rows in this sheet.)'],
+            pageBreakBefore: idx > 0,
+          };
+        });
+        const buffer = await renderTextLinesToPdf(sections, {
+          landscape: true,
+          width: 792,
+          height: 612,
+          docTitle: 'Excel to PDF Export',
+        });
+        return { buffer, engine: 'node' };
+      }
+
+      if (extension === '.pptx') {
+        const zip = await JSZip.loadAsync(inputBuffer);
+        const slideFiles = Object.keys(zip.files)
+          .filter((name) => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
+          .sort((a, b) => {
+            const na = Number(a.match(/slide(\d+)\.xml/i)?.[1] || 0);
+            const nb = Number(b.match(/slide(\d+)\.xml/i)?.[1] || 0);
+            return na - nb;
+          });
+        if (slideFiles.length === 0) {
+          throw new Error('No slides found inside PPTX archive.');
+        }
+        const sections = [];
+        for (let i = 0; i < slideFiles.length; i += 1) {
+          const xml = await zip.files[slideFiles[i]].async('string');
+          const paragraphs: string[] = [];
+          const pBlocks = xml.split(/<\/a:p>/i);
+          for (const block of pBlocks) {
+            const runs = Array.from(block.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/gi)).map((m) =>
+              decodeXmlEntities(m[1])
+            );
+            const line = runs.join('').replace(/\s+/g, ' ').trim();
+            if (line) paragraphs.push(line);
+          }
+          sections.push({
+            heading: paragraphs[0] || `Slide ${i + 1}`,
+            lines: paragraphs.slice(1).length > 0 ? paragraphs.slice(1) : ['(No body text on this slide.)'],
+            pageBreakBefore: i > 0,
+          });
+        }
+        const buffer = await renderTextLinesToPdf(sections, {
+          landscape: true,
+          docTitle: 'PowerPoint to PDF Export',
+        });
+        return { buffer, engine: 'node' };
+      }
+    } catch {
+      // Fall through to honest DependencyMissingError for corrupt/stub archives or legacy binaries
+    }
+
+    throw new DependencyMissingError(
+      'libreoffice',
+      extension === '.doc' || extension === '.ppt' || extension === '.odt' || extension === '.odp'
+        ? `Legacy ${extension.toUpperCase()} format requires LibreOffice on this server. Please save as .docx, .xlsx, or .pptx and try again.`
+        : 'Could not parse this Office file without LibreOffice. Please upload a valid .docx, .xlsx, or .pptx file.',
+      err.installHint
+    );
+  }
+}
+
+/**
+ * Encrypts a PDF using qpdf (AES-256) when installed, falling back to
+ * Ghostscript 128-bit RC4 encryption without shell invocation.
+ */
+export async function protectPdfWithFallback(
+  inputPdf: Buffer,
+  password: string
+): Promise<{ buffer: Buffer; engine: 'qpdf' | 'ghostscript' }> {
+  try {
+    const buffer = await protectPdfWithQpdf(inputPdf, password);
+    return { buffer, engine: 'qpdf' };
+  } catch (err) {
+    if (!(err instanceof DependencyMissingError)) throw err;
+
+    const caps = await probeCapabilities();
+    if (!caps.ghostscript.available || !caps.ghostscript.binary) {
+      throw err;
+    }
+
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'amchipdf-gs-enc-'));
+    const inputPath = path.join(tempDir, 'input.pdf');
+    const outputPath = path.join(tempDir, 'protected.pdf');
+
+    try {
+      await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
+      try {
+        await execFileAsync(
+          caps.ghostscript.binary,
+          [
+            '-sDEVICE=pdfwrite',
+            '-dCompatibilityLevel=1.4',
+            '-dNOPAUSE',
+            '-dQUIET',
+            '-dBATCH',
+            '-dSAFER',
+            '-dEncryptionR=3',
+            '-dKeyLength=128',
+            `-sOwnerPassword=${password}`,
+            `-sUserPassword=${password}`,
+            `-sOutputFile=${outputPath}`,
+            inputPath,
+          ],
+          { timeout: 30_000, maxBuffer: 1024 * 1024 * 2 }
+        );
+      } catch {
+        throw new DocumentProcessingError(
+          'This PDF is already password-protected or damaged. Unlock it first before applying a new password.'
+        );
+      }
+      const out = await fs.readFile(outputPath);
+      if (out.length < 16 || out.subarray(0, 5).toString('ascii') !== '%PDF-') {
+        throw new DocumentProcessingError('PDF encryption could not produce a valid output.');
+      }
+      return { buffer: out, engine: 'ghostscript' };
+    } finally {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    }
+  }
+}
+
+/**
+ * Removes password protection using qpdf when installed, falling back to
+ * Ghostscript without shell invocation.
+ */
+export async function unlockPdfWithFallback(
+  inputPdf: Buffer,
+  password: string
+): Promise<{ buffer: Buffer; engine: 'qpdf' | 'ghostscript' }> {
+  try {
+    const buffer = await unlockPdfWithQpdf(inputPdf, password);
+    return { buffer, engine: 'qpdf' };
+  } catch (err) {
+    if (!(err instanceof DependencyMissingError)) throw err;
+
+    const caps = await probeCapabilities();
+    if (!caps.ghostscript.available || !caps.ghostscript.binary) {
+      throw err;
+    }
+
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'amchipdf-gs-dec-'));
+    const inputPath = path.join(tempDir, 'input.pdf');
+    const outputPath = path.join(tempDir, 'unlocked.pdf');
+
+    try {
+      await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
+      try {
+        await execFileAsync(
+          caps.ghostscript.binary,
+          [
+            '-sDEVICE=pdfwrite',
+            '-dCompatibilityLevel=1.4',
+            '-dNOPAUSE',
+            '-dQUIET',
+            '-dBATCH',
+            '-dSAFER',
+            `-sPDFPassword=${password}`,
+            `-sOutputFile=${outputPath}`,
+            inputPath,
+          ],
+          { timeout: 30_000, maxBuffer: 1024 * 1024 * 2 }
+        );
+      } catch {
+        throw new InvalidPasswordError('Incorrect password or this PDF could not be unlocked.');
+      }
+      const out = await fs.readFile(outputPath);
+      if (out.length < 16 || out.subarray(0, 5).toString('ascii') !== '%PDF-') {
+        throw new InvalidPasswordError('Incorrect password or this PDF could not be unlocked.');
+      }
+      return { buffer: out, engine: 'ghostscript' };
+    } finally {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    }
   }
 }

@@ -39,7 +39,10 @@ const CONVERT_LINKS: FooterLink[] = [
 ];
 
 const LEGAL_LINKS: FooterLink[] = [
+  { path: '/about', label: 'About us' },
+  { path: '/contact', label: 'Contact us' },
   { path: '/privacy', label: 'Privacy policy' },
+  { path: '/terms', label: 'Terms of service' },
   { path: '/protect-pdf', label: 'Security & encrypt' },
   { path: '/diagnostics', label: 'System status' },
   { path: '/guides', label: 'Helpful guides' },
@@ -168,6 +171,20 @@ export function Footer({ currentPath = '/', onNavigate }: FooterProps) {
             <div className="flex flex-wrap items-center gap-4">
               <button
                 type="button"
+                onClick={() => onNavigate('/about')}
+                className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
+              >
+                About
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/contact')}
+                className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
+              >
+                Contact
+              </button>
+              <button
+                type="button"
                 onClick={() => onNavigate('/guides')}
                 className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
               >
@@ -182,14 +199,45 @@ export function Footer({ currentPath = '/', onNavigate }: FooterProps) {
               </button>
               <button
                 type="button"
+                onClick={() => onNavigate('/terms')}
+                className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
+              >
+                Terms
+              </button>
+              <button
+                type="button"
                 onClick={() => onNavigate('/privacy')}
                 className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
               >
                 Privacy
               </button>
+              <a
+                href="https://www.linkedin.com/in/pawanrajput8010/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--footer-ink)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
+              >
+                LinkedIn
+              </a>
+              <a
+                href="https://github.com/Pawan8010/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--footer-ink)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
+              >
+                GitHub
+              </a>
+              <a
+                href="https://www.instagram.com/rajputpawan8010/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--footer-ink)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
+              >
+                Instagram
+              </a>
             </div>
             <p className="whitespace-nowrap">
-              © {new Date().getFullYear()} AmchiPDF ® · Free Document Platform
+              © {new Date().getFullYear()} AmchiPDF · Pawan Rajput · Jalgaon, India
             </p>
           </div>
         </div>

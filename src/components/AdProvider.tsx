@@ -83,7 +83,9 @@ export function AdProvider({
 
     if (scriptLoaded) return;
 
-    const existing = document.querySelector('script[data-amchi-adsense="true"]');
+    const existing = document.querySelector(
+      'script[data-amchi-adsense="true"], script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]'
+    );
     if (existing) {
       setScriptLoaded(true);
       return;

@@ -1,7 +1,11 @@
-export function PrivacyPage() {
+interface PrivacyPageProps {
+  onNavigate?: (path: string) => void;
+}
+
+export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
   return (
     <article className="max-w-[780px] mx-auto px-4 sm:px-6 py-10 sm:py-14">
-      <p className="text-[13px] text-ink-muted">AmchiPDF · Security & Privacy Policy</p>
+      <p className="text-[13px] text-ink-muted">AmchiPDF · Security & Privacy Policy · Updated December 2026</p>
       <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink mt-1">
         How AmchiPDF protects your documents
       </h1>
@@ -15,7 +19,7 @@ export function PrivacyPage() {
             1. Browser-only PDF, Word, Excel & Image processing
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
-            Merging, splitting, rotating, organizing, cropping, page numbering, watermarking, visual flatten redaction, AmchiWord editing, CSV/Excel conversion, image conversion, and PDF annotations execute entirely in your browser tab. These files never leave your device.
+            Merging, splitting, rotating, organizing, cropping, page numbering, watermarking, visual flatten redaction, AmchiWord editing, CSV/Excel conversion, image conversion, calculators, text utilities, and PDF annotations execute entirely in your browser tab. These files never leave your device.
           </p>
         </section>
 
@@ -51,16 +55,81 @@ export function PrivacyPage() {
             5. Privacy-safe analytics & local storage
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
-            AmchiPDF records only aggregate tool and page counters (no IP logs, filenames, or document text). AmchiWord autosave stores your active draft strictly inside your own browser&apos;s <code className="font-mono text-[13px]">localStorage</code> with a one-click clear button.
+            AmchiPDF records only aggregate tool, visitor, and page counters (no IP logs, filenames, or document text). AmchiWord autosave stores your active draft strictly inside your own browser&apos;s <code className="font-mono text-[13px]">localStorage</code> with a one-click clear button. Optional account sign-in uses Firebase Authentication solely to sync your favorites, recent tools, and theme preference.
           </p>
         </section>
 
         <section className="py-6">
           <h2 className="font-display text-xl font-semibold text-ink">
-            6. AdSense isolation & visitor consent
+            6. Advertising, Google AdSense & third-party cookies
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
-            Google AdSense stays disabled until explicitly configured by the owner and approved by visitor consent. Even when active, ad containers are completely unmounted inside editors, admin screens, redaction tools, and interactive upload zones.
+            To keep AmchiPDF free, we may display ads served by Google AdSense and third-party advertising vendors. Third-party vendors, including Google, use cookies (such as the DoubleClick cookie) to serve ads based on a user&apos;s prior visits to this website or other websites. Google&apos;s use of advertising cookies enables it and its partners to serve ads based on your visit to AmchiPDF and other sites on the internet.
+          </p>
+          <p className="text-[15px] leading-[1.65] text-ink-muted mt-3">
+            You can opt out of personalized advertising at any time by visiting{' '}
+            <a
+              href="https://www.google.com/settings/ads"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink underline underline-offset-4"
+            >
+              Google Ads Settings
+            </a>{' '}
+            or opting out of participating third-party vendors via{' '}
+            <a
+              href="https://www.aboutads.info/choices/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink underline underline-offset-4"
+            >
+              aboutads.info/choices
+            </a>
+            . Where applicable, you can also adjust consent preferences directly via our cookie consent banner. Ad containers are strictly excluded from document editors, upload dropzones, admin consoles, diagnostics, and all legal or contact pages.
+          </p>
+        </section>
+
+        <section className="py-6">
+          <h2 className="font-display text-xl font-semibold text-ink">
+            7. Contact & your privacy rights
+          </h2>
+          <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
+            If you have questions about this policy, wish to request deletion of optional account data, or need support, contact {`Pawan Rajput`} (Jalgaon, Maharashtra, India) by emailing{' '}
+            <a
+              href="mailto:novesta111@gmail.com"
+              className="text-ink underline underline-offset-4"
+            >
+              novesta111@gmail.com
+            </a>{' '}
+            or visit our{' '}
+            {onNavigate ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('/contact')}
+                className="text-ink underline underline-offset-4 cursor-pointer"
+              >
+                Contact page
+              </button>
+            ) : (
+              <a href="/contact" className="text-ink underline underline-offset-4">
+                Contact page
+              </a>
+            )}
+            . Please also review our{' '}
+            {onNavigate ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('/terms')}
+                className="text-ink underline underline-offset-4 cursor-pointer"
+              >
+                Terms of service
+              </button>
+            ) : (
+              <a href="/terms" className="text-ink underline underline-offset-4">
+                Terms of service
+              </a>
+            )}
+            .
           </p>
         </section>
       </div>

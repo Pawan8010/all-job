@@ -3,12 +3,12 @@
     "siteName": "AmchiPDF",
     "domain": "amchi.novesta.online",
     "tagline": "All Your Document Tools in One Place",
-    "supportEmail": "support@amchi.novesta.online"
+    "supportEmail": "novesta111@gmail.com"
   },
   "tools": {},
   "ads": {
     "enabled": false,
-    "clientId": "",
+    "clientId": "ca-pub-4698892959376775",
     "slotHome": "",
     "slotTool": "",
     "slotGuide": "",
@@ -23,17 +23,17 @@
   },
   "guides": {},
   "analytics": {
-    "pageviews": 98,
+    "pageviews": 103,
     "visits": 4,
     "toolRuns": 0,
     "toolCompletions": 0,
     "toolFailures": 0,
     "downloads": 8,
     "mobileEvents": 0,
-    "desktopEvents": 110,
+    "desktopEvents": 115,
     "byTool": {},
     "byPage": {
-      "/": 25,
+      "/": 29,
       "/edit-pdf": 16,
       "/diagnostics": 4,
       "/word-editor": 6,
@@ -56,7 +56,8 @@
       "/guides/how-to-merge-pdf": 1,
       "/ai-summarizer": 2,
       "/ai-translator": 1,
-      "/ai-ask-pdf": 1
+      "/ai-ask-pdf": 1,
+      "/invoice-generator": 1
     },
     "daily": {
       "2026-12-29": {
@@ -68,6 +69,12 @@
         "pageviews": 10,
         "toolRuns": 0,
         "downloads": 0
+      },
+      "2026-12-31": {
+        "pageviews": 5,
+        "toolRuns": 0,
+        "downloads": 0,
+        "visits": 0
       }
     }
   },

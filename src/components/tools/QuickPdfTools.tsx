@@ -39,7 +39,13 @@ type QuickToolId =
   | 'unlock-pdf'
   | 'ocr-pdf';
 
-export function QuickPdfTools({ toolId }: { toolId: QuickToolId }) {
+export function QuickPdfTools({
+  toolId,
+  onNavigate,
+}: {
+  toolId: QuickToolId;
+  onNavigate?: (path: string) => void;
+}) {
   const [fileName, setFileName] = useState('');
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
   const [pageCount, setPageCount] = useState(0);
@@ -188,9 +194,9 @@ export function QuickPdfTools({ toolId }: { toolId: QuickToolId }) {
     'watermark-pdf': { title: 'Add Watermark', desc: 'Overlay diagonal or horizontal text watermarks with opacity control.' },
     'pdf-to-text': { title: 'PDF to Text', desc: 'Extract selectable plain text from every page inside your browser.' },
     'redact-pdf': { title: 'Redact PDF (Visual Flatten)', desc: 'Draw blackouts on Page 1 and flatten every page to raster images.' },
-    'protect-pdf': { title: 'Protect PDF', desc: 'Apply real AES-256 encryption using qpdf on the server.' },
-    'unlock-pdf': { title: 'Unlock PDF', desc: 'Remove password protection from PDFs you own using qpdf.' },
-    'ocr-pdf': { title: 'OCR PDF', desc: 'Add a searchable text layer to scanned PDFs via OCRmyPDF and Tesseract.' },
+    'protect-pdf': { title: 'Protect PDF', desc: 'Apply password encryption securely on the server (AES-256 via qpdf or 128-bit via Ghostscript).' },
+    'unlock-pdf': { title: 'Unlock PDF', desc: 'Remove password protection from PDFs you own securely on the server.' },
+    'ocr-pdf': { title: 'OCR PDF', desc: 'Add a searchable text layer to scanned PDFs via OCRmyPDF and Tesseract when enabled on the host.' },
   };
 
   return (
@@ -217,6 +223,35 @@ export function QuickPdfTools({ toolId }: { toolId: QuickToolId }) {
           <span>
             This tool flattens PDF pages into images after painting opaque black rectangles. It does not claim certified cryptographic redaction — verify outputs carefully before sharing sensitive records.
           </span>
+        </div>
+      )}
+
+      {toolId === 'ocr-pdf' && (
+        <div className="mt-4 p-4 rounded-xl bg-[#fcf5e6] border border-[#f5dfa6] text-xs text-[#6b3f04] space-y-2.5">
+          <div className="flex gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#9a5b04]" />
+            <span>
+              Full scanned-image OCR requires <code className="font-mono">ocrmypdf</code> and <code className="font-mono">tesseract</code> on the server host. If your PDF already has selectable text, you can extract or summarize it immediately right in your browser:
+            </span>
+          </div>
+          {onNavigate && (
+            <div className="flex flex-wrap gap-2 pl-6">
+              <button
+                type="button"
+                onClick={() => onNavigate('/pdf-to-text')}
+                className="px-3 py-1.5 rounded-lg bg-white border border-[#e6c97a] text-[#6b3f04] font-semibold hover:bg-[#faf0d2] cursor-pointer"
+              >
+                Open PDF to Text
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/ai-summarizer')}
+                className="px-3 py-1.5 rounded-lg bg-white border border-[#e6c97a] text-[#6b3f04] font-semibold hover:bg-[#faf0d2] cursor-pointer"
+              >
+                Open AI Summarizer
+              </button>
+            </div>
+          )}
         </div>
       )}
 

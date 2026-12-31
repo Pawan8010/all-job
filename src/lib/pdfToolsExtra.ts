@@ -13,10 +13,14 @@ export async function cropPdf(
   for (let i = 0; i < count; i += 1) {
     const page = doc.getPage(i);
     const box = page.getCropBox() || page.getMediaBox();
-    const safeLeft = Math.max(0, Math.min(margins.left, box.width / 2 - 12));
-    const safeBottom = Math.max(0, Math.min(margins.bottom, box.height / 2 - 12));
-    const safeRight = Math.max(0, margins.right);
-    const safeTop = Math.max(0, margins.top);
+    const rawLeft = Number.isFinite(margins.left) ? margins.left : 0;
+    const rawBottom = Number.isFinite(margins.bottom) ? margins.bottom : 0;
+    const rawRight = Number.isFinite(margins.right) ? margins.right : 0;
+    const rawTop = Number.isFinite(margins.top) ? margins.top : 0;
+    const safeLeft = Math.max(0, Math.min(rawLeft, box.width / 2 - 12));
+    const safeBottom = Math.max(0, Math.min(rawBottom, box.height / 2 - 12));
+    const safeRight = Math.max(0, rawRight);
+    const safeTop = Math.max(0, rawTop);
     const x = box.x + safeLeft;
     const y = box.y + safeBottom;
     const cropW = Math.max(24, Math.min(box.width - safeLeft, box.width - safeLeft - safeRight));
@@ -59,15 +63,20 @@ export async function addPageNumbersPdf(
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const count = doc.getPageCount();
 
+  const safeStartAt = Number.isFinite(options.startAt) ? Math.max(0, Math.floor(options.startAt)) : 1;
+  const safeFontSize = Number.isFinite(options.fontSize)
+    ? Math.max(6, Math.min(72, options.fontSize))
+    : 10;
+
   for (let i = 0; i < count; i += 1) {
     const page = doc.getPage(i);
     const { width, height } = page.getSize();
-    const num = options.startAt + i;
+    const num = safeStartAt + i;
     const label =
       options.format === 'page-of-total'
-        ? `Page ${num} of ${options.startAt + count - 1}`
+        ? `Page ${num} of ${safeStartAt + count - 1}`
         : String(num);
-    const textWidth = font.widthOfTextAtSize(label, options.fontSize);
+    const textWidth = font.widthOfTextAtSize(label, safeFontSize);
 
     let x = (width - textWidth) / 2;
     if (options.position.endsWith('right')) x = width - textWidth - 32;
@@ -76,7 +85,7 @@ export async function addPageNumbersPdf(
     page.drawText(label, {
       x: Math.max(12, x),
       y,
-      size: options.fontSize,
+      size: safeFontSize,
       font,
       color: rgb(0.22, 0.22, 0.2),
     });

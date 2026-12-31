@@ -18,7 +18,12 @@ function isDynamicChunkError(error: Error): boolean {
     msg.includes('failed to fetch dynamically imported module') ||
     msg.includes('loading chunk') ||
     msg.includes('importing a module script failed') ||
-    msg.includes('chunkloaderror')
+    msg.includes('chunkloaderror') ||
+    msg.includes("reading 'usestate'") ||
+    msg.includes("reading 'useeffect'") ||
+    msg.includes("reading 'usecontext'") ||
+    msg.includes("reading 'useref'") ||
+    msg.includes("reading 'usememo'")
   );
 }
 

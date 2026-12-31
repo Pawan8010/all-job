@@ -1,4 +1,9 @@
 import { useEffect, useRef } from 'react';
+import {
+  isAdExcludedPath,
+  isValidAdSenseClientId,
+  isValidAdSlotId,
+} from '../config/adsConfig';
 import { useAdContext } from './AdProvider';
 
 export type AdPlacement = 'home' | 'tool' | 'guide' | 'sidebar';
@@ -10,8 +15,6 @@ interface AdSlotProps {
   format?: AdFormat;
 }
 
-const EXCLUDED_PATH_PREFIXES = ['/admin', '/edit-pdf', '/word-editor', '/diagnostics', '/redact-pdf'];
-
 /**
  * High-viewability, policy-compliant Google AdSense slot.
  * - Supports personalized and non-personalized modes cleanly.
@@ -22,7 +25,7 @@ export function AdSlot({ placement, pathname, format }: AdSlotProps) {
   const { config, consent } = useAdContext();
   const pushedKeyRef = useRef<string | null>(null);
 
-  const isExcluded = EXCLUDED_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isExcluded = isAdExcludedPath(pathname);
   const slotId =
     placement === 'home'
       ? config.slotHome
@@ -32,9 +35,10 @@ export function AdSlot({ placement, pathname, format }: AdSlotProps) {
       ? config.slotGuide
       : config.slotSidebar;
 
-  const validClient = /^ca-pub-\d{10,20}$/.test(config.clientId);
+  const validClient = isValidAdSenseClientId(config.clientId);
+  const validSlot = isValidAdSlotId(slotId);
   const canRenderRealAd =
-    !isExcluded && config.enabled && validClient && Boolean(slotId) && consent !== 'unset';
+    !isExcluded && config.enabled && validClient && validSlot && consent !== 'unset';
 
   const resolvedFormat: AdFormat =
     format || (placement === 'sidebar' ? 'rectangle' : placement === 'guide' ? 'in-article' : 'auto');

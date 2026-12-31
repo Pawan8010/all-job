@@ -1218,4 +1218,100 @@ describe('AmchiPDF full-platform routing, links & 404 error page integrity', () 
     expect(wsSource).toContain('localSummarize');
     expect(wsSource).toContain('AI_NOT_CONFIGURED');
   });
+
+  it('returns 422 (never 500) for corrupt PDFs and already-encrypted re-protect requests', async () => {
+    const app = createApp();
+    const srv = app.listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => srv.once('listening', resolve));
+    const addr = srv.address();
+    if (!addr || typeof addr === 'string') throw new Error('Bind failed');
+    const url = `http://127.0.0.1:${addr.port}`;
+
+    try {
+      const corruptPdf = new Uint8Array(Buffer.from('%PDF-1.7\nthis-is-corrupt-garbage', 'ascii'));
+      for (const route of ['/api/convert/pdf-to-docx', '/api/convert/pdf-to-excel', '/api/convert/pdf-to-pptx']) {
+        const form = new FormData();
+        form.append('file', new Blob([corruptPdf as BlobPart], { type: 'application/pdf' }), 'broken.pdf');
+        const res = await fetch(`${url}${route}`, { method: 'POST', body: form });
+        expect(res.status).toBe(422);
+      }
+
+      const sample = await createSamplePdf('Double Protect Check');
+      const firstForm = new FormData();
+      firstForm.append('file', new Blob([sample as BlobPart], { type: 'application/pdf' }), 'plain.pdf');
+      firstForm.append('password', 'FirstPass!2026');
+      const firstRes = await fetch(`${url}/api/convert/protect`, { method: 'POST', body: firstForm });
+      expect([201, 503]).toContain(firstRes.status);
+
+      if (firstRes.status === 201) {
+        const job = (await firstRes.json()) as { jobId: string; downloadUrl: string; accessToken: string };
+        const encDl = await fetch(`${url}${job.downloadUrl}`, {
+          headers: { Authorization: `Bearer ${job.accessToken}` },
+        });
+        expect(encDl.status).toBe(200);
+        const encBytes = new Uint8Array(await encDl.arrayBuffer());
+
+        const secondForm = new FormData();
+        secondForm.append('file', new Blob([encBytes as BlobPart], { type: 'application/pdf' }), 'already-locked.pdf');
+        secondForm.append('password', 'SecondPass!2026');
+        const secondRes = await fetch(`${url}/api/convert/protect`, { method: 'POST', body: secondForm });
+        expect(secondRes.status).toBe(422);
+
+        await fetch(`${url}/api/jobs/${job.jobId}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${job.accessToken}` },
+        });
+      }
+    } finally {
+      await new Promise<void>((resolve) => srv.close(() => resolve()));
+    }
+  });
+
+  it('guards cropPdf, addPageNumbersPdf, and applyAnnotationsToPdf against NaN, negative values, bad images, and out-of-bounds pages', async () => {
+    const sample = await createSamplePdf('Boundary Guard Check');
+
+    const cropped = await cropPdf(sample, { top: Number.NaN, right: -10, bottom: Number.POSITIVE_INFINITY, left: -5 });
+    expect(hasPdfMagic(cropped)).toBe(true);
+    expect((await inspectPdf(cropped)).pageCount).toBe(3);
+
+    const numbered = await addPageNumbersPdf(sample, {
+      position: 'bottom-center',
+      startAt: Number.NaN,
+      format: 'page-of-total',
+      fontSize: Number.NaN,
+    });
+    expect(hasPdfMagic(numbered)).toBe(true);
+    expect((await inspectPdf(numbered)).pageCount).toBe(3);
+
+    const annotated = await applyAnnotationsToPdf(sample, [
+      {
+        id: 'oob-page',
+        pageIndex: 99,
+        kind: 'text',
+        x: 0.1,
+        y: 0.1,
+        text: 'Should be skipped safely',
+        color: '#111111',
+      },
+      {
+        id: 'bad-image',
+        pageIndex: 0,
+        kind: 'image',
+        x: 0.1,
+        y: 0.1,
+        width: 0.2,
+        height: 0.2,
+        color: '#111111',
+        imageDataUrl: 'data:image/png;base64,NOT_A_VALID_PNG',
+      },
+    ]);
+    expect(hasPdfMagic(annotated)).toBe(true);
+    expect((await inspectPdf(annotated)).pageCount).toBe(3);
+
+    const viteConfig = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.ts'), 'utf8');
+    for (const dep of ['react', 'react-dom', 'docx', 'jszip', 'mammoth', 'pdf-lib', 'pdfjs-dist', 'qrcode', 'xlsx']) {
+      expect(viteConfig).toContain(`'${dep}'`);
+    }
+  });
 });
+

@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -66,7 +69,7 @@ interface AdminOverviewData {
     desktopEvents: number;
     byTool: Record<string, { runs: number; completions: number; failures: number }>;
     byPage: Record<string, number>;
-    daily: Record<string, { pageviews: number; toolRuns: number; downloads: number }>;
+    daily: Record<string, { visits?: number; pageviews: number; toolRuns: number; downloads: number }>;
   };
   finance: {
     totalRevenue: number;
@@ -199,7 +202,28 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
   const dailySeries = Object.entries(data?.analytics.daily || {})
     .sort(([a], [b]) => a.localeCompare(b))
     .slice(-14)
-    .map(([date, vals]) => ({ date: date.slice(5), ...vals }));
+    .map(([date, vals]) => ({
+      date: date.slice(5),
+      visits: vals.visits ?? 0,
+      pageviews: vals.pageviews ?? 0,
+      toolRuns: vals.toolRuns ?? 0,
+      downloads: vals.downloads ?? 0,
+    }));
+
+  const topPages = Object.entries(data?.analytics.byPage || {})
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 10);
+
+  const topTools = Object.entries(data?.analytics.byTool || {})
+    .sort(([, a], [, b]) => b.runs - a.runs)
+    .slice(0, 10);
+
+  const totalDeviceEvents = (data?.analytics.mobileEvents || 0) + (data?.analytics.desktopEvents || 0);
+  const mobilePct =
+    totalDeviceEvents > 0
+      ? Math.round(((data?.analytics.mobileEvents || 0) / totalDeviceEvents) * 100)
+      : 0;
+  const desktopPct = totalDeviceEvents > 0 ? 100 - mobilePct : 0;
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
@@ -241,8 +265,9 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
         <>
           {(activeTab === 'overview' || activeTab === 'analytics') && (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
                 {[
+                  { label: 'Total visitors', value: data.analytics.visits.toLocaleString() },
                   { label: 'Pageviews', value: data.analytics.pageviews.toLocaleString() },
                   { label: 'Tool runs', value: data.analytics.toolRuns.toLocaleString() },
                   { label: 'Downloads', value: data.analytics.downloads.toLocaleString() },
@@ -272,8 +297,65 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
                 </div>
               </div>
 
+              {/* Dedicated Daily Visitors & Pageviews Trend Graph */}
               <div className="bg-surface border border-line rounded-xl p-5">
-                <h2 className="text-sm font-semibold text-ink mb-4">Recent activity (real collected counts)</h2>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-ink">Visitors &amp; pageviews (last 14 days)</h2>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      Real session visits and pageviews collected by the server.
+                    </p>
+                  </div>
+                  <div className="text-xs text-ink-muted tabular-nums">
+                    Mobile: <strong className="text-ink">{mobilePct}%</strong> · Desktop:{' '}
+                    <strong className="text-ink">{desktopPct}%</strong>
+                  </div>
+                </div>
+                {dailySeries.length === 0 ? (
+                  <p className="text-xs text-ink-muted">No visitor events recorded yet.</p>
+                ) : (
+                  <div className="h-[260px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={dailySeries}>
+                        <defs>
+                          <linearGradient id="amchiVisitsFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#C23824" stopOpacity={0.28} />
+                            <stop offset="95%" stopColor="#C23824" stopOpacity={0.02} />
+                          </linearGradient>
+                          <linearGradient id="amchiViewsFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#2563EB" stopOpacity={0.2} />
+                            <stop offset="95%" stopColor="#2563EB" stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e4e4de" />
+                        <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        <Legend wrapperStyle={{ fontSize: 12 }} />
+                        <Area
+                          type="monotone"
+                          dataKey="visits"
+                          name="Visitors"
+                          stroke="#C23824"
+                          strokeWidth={2}
+                          fill="url(#amchiVisitsFill)"
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="pageviews"
+                          name="Pageviews"
+                          stroke="#2563EB"
+                          strokeWidth={2}
+                          fill="url(#amchiViewsFill)"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-surface border border-line rounded-xl p-5">
+                <h2 className="text-sm font-semibold text-ink mb-4">Daily tool activity (runs &amp; downloads)</h2>
                 {dailySeries.length === 0 ? (
                   <p className="text-xs text-ink-muted">No traffic events recorded yet.</p>
                 ) : (
@@ -282,8 +364,9 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
                       <BarChart data={dailySeries}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#e4e4de" />
                         <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} />
+                        <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                         <Tooltip />
+                        <Legend wrapperStyle={{ fontSize: 12 }} />
                         <Bar dataKey="pageviews" name="Pageviews" fill="#C23824" radius={[4, 4, 0, 0]} />
                         <Bar dataKey="toolRuns" name="Tool runs" fill="#2563EB" radius={[4, 4, 0, 0]} />
                         <Bar dataKey="downloads" name="Downloads" fill="#15803D" radius={[4, 4, 0, 0]} />
@@ -291,6 +374,43 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
                     </ResponsiveContainer>
                   </div>
                 )}
+              </div>
+
+              {/* Top visited pages & tools */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="bg-surface border border-line rounded-xl p-5">
+                  <h2 className="text-sm font-semibold text-ink mb-3">Most visited pages &amp; tools</h2>
+                  {topPages.length === 0 ? (
+                    <p className="text-xs text-ink-muted">No pageviews recorded yet.</p>
+                  ) : (
+                    <div className="divide-y divide-line text-xs">
+                      {topPages.map(([page, count]) => (
+                        <div key={page} className="py-2 flex items-center justify-between gap-3">
+                          <span className="font-mono text-ink truncate">{page}</span>
+                          <span className="font-semibold text-ink tabular-nums">{count.toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="bg-surface border border-line rounded-xl p-5">
+                  <h2 className="text-sm font-semibold text-ink mb-3">Server conversion runs by tool</h2>
+                  {topTools.length === 0 ? (
+                    <p className="text-xs text-ink-muted">No server tool runs recorded yet.</p>
+                  ) : (
+                    <div className="divide-y divide-line text-xs">
+                      {topTools.map(([toolId, stats]) => (
+                        <div key={toolId} className="py-2 flex items-center justify-between gap-3">
+                          <span className="font-mono text-ink truncate">{toolId}</span>
+                          <span className="text-ink-muted tabular-nums">
+                            <strong className="text-ink">{stats.runs}</strong> runs · {stats.completions} ok ·{' '}
+                            {stats.failures} err
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Manual Revenue & Cost entry */}
