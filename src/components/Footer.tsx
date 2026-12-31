@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AmchiLogo, resolveBrandForPath } from './AmchiLogo';
+import { SOCIAL_LINKS, SocialLogoIcon } from './SocialIcons';
 import { PRODUCT_PAGES } from '../data/productPages';
 
 interface FooterProps {
@@ -211,30 +212,21 @@ export function Footer({ currentPath = '/', onNavigate }: FooterProps) {
               >
                 Privacy
               </button>
-              <a
-                href="https://www.linkedin.com/in/pawanrajput8010/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--footer-ink)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
-              >
-                LinkedIn
-              </a>
-              <a
-                href="https://github.com/Pawan8010/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--footer-ink)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
-              >
-                GitHub
-              </a>
-              <a
-                href="https://www.instagram.com/rajputpawan8010/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--footer-ink)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
-              >
-                Instagram
-              </a>
+              <div className="inline-flex items-center gap-2 pl-1">
+                {SOCIAL_LINKS.map((social) => (
+                  <a
+                    key={social.id}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${social.label} — Pawan Rajput (${social.handle})`}
+                    title={social.label}
+                    className={`inline-flex items-center justify-center w-8 h-8 rounded-lg ${social.brandBg} opacity-90 hover:opacity-100 hover:-translate-y-0.5 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)]`}
+                  >
+                    <SocialLogoIcon id={social.id} className="w-4 h-4" />
+                  </a>
+                ))}
+              </div>
             </div>
             <p className="whitespace-nowrap">
               © {new Date().getFullYear()} AmchiPDF · Pawan Rajput · Jalgaon, India

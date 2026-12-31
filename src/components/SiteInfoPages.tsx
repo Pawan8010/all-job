@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Copy, ExternalLink, Mail, ShieldCheck } from 'lucide-react';
+import { Check, Copy, Mail, ShieldCheck } from 'lucide-react';
+import { SocialLinkButtons } from './SocialIcons';
 
 interface SiteInfoPageProps {
   onNavigate: (path: string) => void;
@@ -8,11 +9,6 @@ interface SiteInfoPageProps {
 const SUPPORT_EMAIL = 'novesta111@gmail.com';
 const OWNER_NAME = 'Pawan Rajput';
 const OWNER_LOCATION = 'Jalgaon, Maharashtra, India';
-const SOCIAL_LINKS = [
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/pawanrajput8010/' },
-  { label: 'GitHub', href: 'https://github.com/Pawan8010/' },
-  { label: 'Instagram', href: 'https://www.instagram.com/rajputpawan8010/' },
-] as const;
 
 export function AboutPage({ onNavigate }: SiteInfoPageProps) {
   return (
@@ -104,20 +100,9 @@ export function AboutPage({ onNavigate }: SiteInfoPageProps) {
               Contact us
             </button>
           </div>
-          <div className="mt-5 pt-4 border-t border-line flex flex-wrap items-center gap-4 text-[13.5px]">
-            <span className="text-ink-subtle">Connect with {OWNER_NAME}:</span>
-            {SOCIAL_LINKS.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-ink hover:text-[#C23824] underline underline-offset-4 transition-colors"
-              >
-                {link.label}
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            ))}
+          <div className="mt-5 pt-4 border-t border-line">
+            <p className="text-[13px] font-medium text-ink-subtle mb-3">Connect with {OWNER_NAME}</p>
+            <SocialLinkButtons variant="card" />
           </div>
         </section>
       </div>
@@ -202,19 +187,8 @@ export function ContactPage({ onNavigate }: SiteInfoPageProps) {
           <p className="text-xs text-ink-muted mt-1">
             Please do not email confidential or sensitive documents. Mention the tool name and browser instead.
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-medium">
-            {SOCIAL_LINKS.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-ink hover:text-[#C23824] underline underline-offset-4 transition-colors"
-              >
-                {link.label}
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            ))}
+          <div className="mt-3">
+            <SocialLinkButtons variant="compact" />
           </div>
         </div>
         <button
