@@ -271,8 +271,8 @@ describe('AmchiPDF security utilities', () => {
 
   it('blocks path traversal attempts inside confined base directories', () => {
     const base = '/tmp/amchipdf-test-root';
-    expect(resolveConfinedPath(base, 'safe.bin')).toBe('/tmp/amchipdf-test-root/safe.bin');
-    expect(resolveConfinedPath(base, '../../etc/passwd')).toBe('/tmp/amchipdf-test-root/passwd');
+    expect(resolveConfinedPath(base, 'safe.bin')).toBe(path.resolve(base, 'safe.bin'));
+    expect(resolveConfinedPath(base, '../../etc/passwd')).toBe(path.resolve(base, 'passwd'));
     expect(() => resolveConfinedPath(base, '/etc/passwd')).toThrow();
     expect(() => resolveConfinedPath(base, 'bad\0name.pdf')).toThrow();
   });
@@ -494,7 +494,8 @@ describe('AmchiPDF Express API, SEO endpoints, access control & admin console', 
       'sample.docx'
     );
     const officeRes = await fetch(`${baseUrl}/api/convert/office-to-pdf`, { method: 'POST', body: officeForm });
-    expect([503, 500, 201]).toContain(officeRes.status);
+    // A 6-byte ZIP header with no archive directory is rejected before any converter runs
+    expect(officeRes.status).toBe(400);
   });
 
   it('enforces owner-only admin first-run setup, login, CSRF Origin defense, config patch, and RPM math', async () => {

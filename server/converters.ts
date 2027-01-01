@@ -559,6 +559,23 @@ export async function ocrPdfWithOcrmypdf(inputPdf: Buffer, lang = 'eng'): Promis
   }
 }
 
+/**
+ * Runs qpdf. Returns false when qpdf rejects the input (exit 2: damaged file or wrong password).
+ * Exit 3 means it succeeded with warnings. Other failures are rethrown without the original
+ * error, because execFile errors contain the full command line, including the password.
+ */
+async function runQpdf(binary: string, args: string[]): Promise<boolean> {
+  try {
+    await execFileAsync(binary, args, { timeout: 30_000, maxBuffer: 1024 * 1024 * 2 });
+    return true;
+  } catch (err) {
+    const { code, killed } = err as { code?: number | string; killed?: boolean };
+    if (code === 3) return true;
+    if (code === 2) return false;
+    throw new Error(`qpdf failed (${killed ? 'timed out' : `exit ${code ?? 'unknown'}`}).`);
+  }
+}
+
 export async function protectPdfWithQpdf(inputPdf: Buffer, password: string): Promise<Buffer> {
   const caps = await probeCapabilities();
   if (!caps.qpdf.available || !caps.qpdf.binary) {
@@ -574,11 +591,14 @@ export async function protectPdfWithQpdf(inputPdf: Buffer, password: string): Pr
 
   try {
     await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
-    await execFileAsync(
-      caps.qpdf.binary,
-      ['--encrypt', password, password, '256', '--', inputPath, outputPath],
-      { timeout: 30_000, maxBuffer: 1024 * 1024 * 2 }
-    );
+    const ok = await runQpdf(caps.qpdf.binary, [
+      '--encrypt', password, password, '256', '--', inputPath, outputPath,
+    ]);
+    if (!ok) {
+      throw new DocumentProcessingError(
+        'This PDF is already password-protected or damaged. Unlock it first before applying a new password.'
+      );
+    }
     return await fs.readFile(outputPath);
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });
@@ -600,11 +620,10 @@ export async function unlockPdfWithQpdf(inputPdf: Buffer, password: string): Pro
 
   try {
     await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
-    await execFileAsync(
-      caps.qpdf.binary,
-      [`--password=${password}`, '--decrypt', inputPath, outputPath],
-      { timeout: 30_000, maxBuffer: 1024 * 1024 * 2 }
-    );
+    const ok = await runQpdf(caps.qpdf.binary, [
+      `--password=${password}`, '--decrypt', inputPath, outputPath,
+    ]);
+    if (!ok) throw new InvalidPasswordError('Incorrect password or this PDF could not be unlocked.');
     return await fs.readFile(outputPath);
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });

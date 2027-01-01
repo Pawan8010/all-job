@@ -1,11 +1,8 @@
 import { useEffect, useRef } from 'react';
 import {
-  ADSENSE_CLIENT_ID,
   AD_SLOTS,
-  ENABLE_ADS,
+  canShowAd,
   isAdExcludedPath,
-  isValidAdSenseClientId,
-  isValidAdSlotId,
   type AdSlotName,
 } from '../config/adsConfig';
 import { useAdContext } from './AdProvider';
@@ -43,7 +40,8 @@ const FORMAT_META: Record<AdBannerFormat, { minHeightClass: string; sizeLabel: s
  * - Wraps adsbygoogle.push({}) in try/catch so ad-blockers never break the app.
  * - Reserves minimum height to eliminate Cumulative Layout Shift (CLS).
  * - Displays a subtle "Advertisement" label and 24px vertical breathing room.
- * - Renders a lightweight preview box in dev mode or when ENABLE_ADS is false.
+ * - Follows the admin switch and the visitor's consent choice (see canShowAd).
+ * - Renders a lightweight preview box in dev mode only.
  */
 export function AdBanner({
   slotName,
@@ -58,9 +56,7 @@ export function AdBanner({
     pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
   const excluded = isAdExcludedPath(currentPath);
 
-  const { config: runtimeConfig } = useAdContext();
-  const rawBuildClient = ADSENSE_CLIENT_ID;
-  const rawBuildSlot = AD_SLOTS[slotName];
+  const { config: runtimeConfig, consent } = useAdContext();
   const runtimeSlot =
     slotName === 'HOME_BANNER'
       ? runtimeConfig.slotHome
@@ -68,17 +64,14 @@ export function AdBanner({
       ? runtimeConfig.slotSidebar
       : runtimeConfig.slotTool;
 
-  const clientId = isValidAdSenseClientId(rawBuildClient)
-    ? rawBuildClient
-    : (runtimeConfig.clientId || '').trim();
-  const slotId = isValidAdSlotId(rawBuildSlot)
-    ? rawBuildSlot
-    : (runtimeSlot || '').trim();
+  const clientId = (runtimeConfig.clientId || '').trim();
+  const slotId = (runtimeSlot || '').trim() || AD_SLOTS[slotName];
 
-  const showPlaceholder = import.meta.env.DEV || !ENABLE_ADS;
-  const hasRealIds = isValidAdSenseClientId(clientId) && isValidAdSlotId(slotId);
-  const canPushRealAd = !excluded && !showPlaceholder && hasRealIds;
-  const pushKey = `${currentPath}:${slotName}:${slotId}:${format}`;
+  const showPlaceholder = import.meta.env.DEV;
+  const canPushRealAd =
+    !showPlaceholder &&
+    canShowAd({ enabled: runtimeConfig.enabled, consent, clientId, slotId, pathname: currentPath });
+  const pushKey = `${currentPath}:${slotName}:${slotId}:${format}:${consent}`;
   const meta = FORMAT_META[format];
 
   useEffect(() => {
@@ -124,15 +117,15 @@ export function AdBanner({
             Ad Slot: {slotName}
           </span>
           <span className="text-[11.5px] text-ink-subtle mt-0.5">
-            {meta.sizeLabel} &middot; {ENABLE_ADS ? 'Preview (DEV)' : 'Ads disabled'}
+            {meta.sizeLabel} &middot; Preview (DEV)
           </span>
         </div>
       </aside>
     );
   }
 
-  // In production with unapproved placeholder IDs, stay invisible rather than showing broken boxes
-  if (!hasRealIds) return null;
+  // Ads off, no consent choice yet, or missing IDs: render nothing
+  if (!canPushRealAd) return null;
 
   return (
     <aside

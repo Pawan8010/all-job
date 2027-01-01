@@ -1,9 +1,5 @@
 import { useEffect, useRef } from 'react';
-import {
-  isAdExcludedPath,
-  isValidAdSenseClientId,
-  isValidAdSlotId,
-} from '../config/adsConfig';
+import { canShowAd } from '../config/adsConfig';
 import { useAdContext } from './AdProvider';
 
 export type AdPlacement = 'home' | 'tool' | 'guide' | 'sidebar';
@@ -25,7 +21,6 @@ export function AdSlot({ placement, pathname, format }: AdSlotProps) {
   const { config, consent } = useAdContext();
   const pushedKeyRef = useRef<string | null>(null);
 
-  const isExcluded = isAdExcludedPath(pathname);
   const slotId =
     placement === 'home'
       ? config.slotHome
@@ -35,10 +30,13 @@ export function AdSlot({ placement, pathname, format }: AdSlotProps) {
       ? config.slotGuide
       : config.slotSidebar;
 
-  const validClient = isValidAdSenseClientId(config.clientId);
-  const validSlot = isValidAdSlotId(slotId);
-  const canRenderRealAd =
-    !isExcluded && config.enabled && validClient && validSlot && consent !== 'unset';
+  const canRenderRealAd = canShowAd({
+    enabled: config.enabled,
+    consent,
+    clientId: config.clientId,
+    slotId,
+    pathname,
+  });
 
   const resolvedFormat: AdFormat =
     format || (placement === 'sidebar' ? 'rectangle' : placement === 'guide' ? 'in-article' : 'auto');
@@ -56,7 +54,7 @@ export function AdSlot({ placement, pathname, format }: AdSlotProps) {
     }
   }, [canRenderRealAd, pushKey]);
 
-  if (isExcluded || !canRenderRealAd) return null;
+  if (!canRenderRealAd) return null;
 
   const minHeightClass =
     resolvedFormat === 'rectangle'

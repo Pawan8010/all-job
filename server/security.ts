@@ -207,32 +207,29 @@ export function inspectZipSafety(
   const maxUncompressed = options.maxUncompressedBytes ?? 150 * 1024 * 1024; // 150 MB
   const maxRatio = options.maxRatio ?? 100;
 
-  let offset = 0;
-  let entries = 0;
+  // Local headers may carry zero sizes (data descriptors), so read the central directory.
+  let eocd = buffer.length - 22;
+  const stop = Math.max(0, buffer.length - 22 - 0xffff);
+  while (eocd >= stop && buffer.readUInt32LE(eocd) !== 0x06054b50) eocd -= 1;
+  if (eocd < stop) return { safe: false, reason: 'Archive directory is missing or damaged.' };
+
+  const entries = buffer.readUInt16LE(eocd + 10);
+  if (entries > maxEntries) return { safe: false, reason: 'Archive contains too many entries.' };
+
+  let offset = buffer.readUInt32LE(eocd + 16);
   let totalUncompressed = 0;
   let totalCompressed = 0;
 
-  while (offset + 30 <= buffer.length) {
-    // Local file header signature: 0x04034b50
-    if (buffer.readUInt32LE(offset) !== 0x04034b50) break;
-    entries += 1;
-    if (entries > maxEntries) {
-      return { safe: false, reason: 'Archive contains too many entries.' };
+  for (let i = 0; i < entries; i++) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) {
+      return { safe: false, reason: 'Archive directory is missing or damaged.' };
     }
-
-    const compressedSize = buffer.readUInt32LE(offset + 18);
-    const uncompressedSize = buffer.readUInt32LE(offset + 22);
-    const fileNameLen = buffer.readUInt16LE(offset + 26);
-    const extraLen = buffer.readUInt16LE(offset + 28);
-
-    totalCompressed += compressedSize;
-    totalUncompressed += uncompressedSize;
-
+    totalCompressed += buffer.readUInt32LE(offset + 20);
+    totalUncompressed += buffer.readUInt32LE(offset + 24);
     if (totalUncompressed > maxUncompressed) {
       return { safe: false, reason: 'Archive expands beyond allowed safety limit.' };
     }
-
-    offset += 30 + fileNameLen + extraLen + compressedSize;
+    offset += 46 + buffer.readUInt16LE(offset + 28) + buffer.readUInt16LE(offset + 30) + buffer.readUInt16LE(offset + 32);
   }
 
   if (totalCompressed > 0 && totalUncompressed / totalCompressed > maxRatio) {

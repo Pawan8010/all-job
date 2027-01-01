@@ -37,6 +37,13 @@ export function isEnvPasswordConfigured(): boolean {
   return Boolean(process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length > 0);
 }
 
+/** In production the first visitor must never be able to claim the admin account. */
+export function assertAdminConfigured(): void {
+  if (process.env.NODE_ENV === 'production' && !isEnvPasswordConfigured()) {
+    throw new Error('ADMIN_PASSWORD must be set in production. Refusing to start.');
+  }
+}
+
 export function getAdminAuthStatus() {
   const envConfigured = isEnvPasswordConfigured();
   const claimed = Boolean(getConfig().adminCredentialHash);
@@ -64,6 +71,9 @@ export function verifyAdminPassword(password: string): boolean {
 export function claimFirstRunAdmin(password: string): { ok: true; token: string } | { ok: false; error: string } {
   if (isEnvPasswordConfigured()) {
     return { ok: false, error: 'ADMIN_PASSWORD is already configured via environment variables.' };
+  }
+  if (process.env.NODE_ENV === 'production') {
+    return { ok: false, error: 'First-run setup is disabled in production. Set ADMIN_PASSWORD on the server.' };
   }
   const cfg = getConfig();
   if (cfg.adminCredentialHash) {

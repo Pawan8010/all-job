@@ -7,6 +7,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import { createServer as createViteServer } from 'vite';
 import {
+  assertAdminConfigured,
   claimFirstRunAdmin,
   extractAdminToken,
   getAdminAuthStatus,
@@ -981,6 +982,7 @@ export function createApp() {
 }
 
 async function startServer() {
+  assertAdminConfigured();
   const app = createApp();
   const isProd = process.env.NODE_ENV === 'production';
 
@@ -1198,6 +1200,12 @@ async function startServer() {
               `<meta name="keywords" content="${escKeywords}" />`
             );
           }
+
+          const heading = escapeHtmlAttr(pageTitle.split(/ [–|] /)[0]);
+          html = html.replace(
+            '<div id="root"></div>',
+            () => `<div id="root"><main><h1>${heading}</h1><p>${escDesc}</p><a href="/tools">All tools</a></main></div>`
+          );
 
           if (routeLdGraph.length > 0) {
             const safeLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': routeLdGraph }).replace(/</g, '\\u003c');

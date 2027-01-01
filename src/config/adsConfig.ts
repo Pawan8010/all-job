@@ -1,23 +1,21 @@
 /**
  * Centralized Google AdSense configuration for AmchiPDF.
  *
- * Replace `ADSENSE_CLIENT_ID` and each value inside `AD_SLOTS` with your
- * approved Publisher ID and Ad Unit Slot IDs from Google AdSense.
+ * Publisher ID, slot IDs and the on/off switch come from the server config
+ * (/admin/ads or ADSENSE_* variables). VITE_ADSENSE_SLOT_* values are only a
+ * fallback for slots the server leaves empty.
  */
 
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || ({} as Record<string, string | undefined>);
 
-export const ADSENSE_CLIENT_ID =
-  (env.VITE_ADSENSE_CLIENT_ID || '').trim() || 'ca-pub-4698892959376775';
-
-/** Master toggle to enable/disable ads across the app (placeholders still show in dev). */
+/** Build-time kill switch. Ads also need the server switch and a consent choice. */
 export const ENABLE_ADS = env.VITE_ADSENSE_ENABLED !== 'false';
 
 export const AD_SLOTS = {
-  HOME_BANNER: (env.VITE_ADSENSE_SLOT_HOME || '').trim() || 'XXXXXXXXXX',
-  TOOL_TOP: (env.VITE_ADSENSE_SLOT_TOOL || '').trim() || 'XXXXXXXXXX',
-  TOOL_BOTTOM: (env.VITE_ADSENSE_SLOT_TOOL || '').trim() || 'XXXXXXXXXX',
-  SIDEBAR: (env.VITE_ADSENSE_SLOT_SIDEBAR || '').trim() || 'XXXXXXXXXX',
+  HOME_BANNER: (env.VITE_ADSENSE_SLOT_HOME || '').trim(),
+  TOOL_TOP: (env.VITE_ADSENSE_SLOT_TOOL || '').trim(),
+  TOOL_BOTTOM: (env.VITE_ADSENSE_SLOT_TOOL || '').trim(),
+  SIDEBAR: (env.VITE_ADSENSE_SLOT_SIDEBAR || '').trim(),
 } as const;
 
 export type AdSlotName = keyof typeof AD_SLOTS;
@@ -55,5 +53,23 @@ export function isAdExcludedPath(pathname: string): boolean {
   const normalized = pathname.toLowerCase();
   return AD_EXCLUDED_PATH_PREFIXES.some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)
+  );
+}
+
+/** The single rule for showing a real ad; AdBanner and AdSlot both use it. */
+export function canShowAd(input: {
+  enabled: boolean;
+  consent: 'unset' | 'granted' | 'non_personalized';
+  clientId: string;
+  slotId: string;
+  pathname: string;
+}): boolean {
+  return (
+    ENABLE_ADS &&
+    input.enabled &&
+    input.consent !== 'unset' &&
+    isValidAdSenseClientId(input.clientId) &&
+    isValidAdSlotId(input.slotId) &&
+    !isAdExcludedPath(input.pathname)
   );
 }

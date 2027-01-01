@@ -14,7 +14,7 @@
 - Security response headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`.
 
 ## Owner Admin Protection
-- Zero hardcoded default passwords. Either set `ADMIN_PASSWORD` in `.env` or claim the one-time first-run password setup (hashed with per-user random salt using `crypto.scryptSync`).
+- Zero hardcoded default passwords. In production `ADMIN_PASSWORD` must be set or the server refuses to start. First-run password setup works only outside production (hashed with per-user random salt using `crypto.scryptSync`).
 - Admin sessions use opaque Bearer tokens stored only in JS memory (never `localStorage`) with an 8-hour TTL.
 - Mutating admin API routes check request `Origin` against the configured host to defend against CSRF.
 
