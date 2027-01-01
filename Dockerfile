@@ -24,6 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libreoffice-calc \
     libreoffice-impress \
     fonts-liberation \
+    fonts-noto-core \
     qpdf \
     tesseract-ocr \
     ocrmypdf \
