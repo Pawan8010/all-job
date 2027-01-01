@@ -190,6 +190,21 @@ const PUBLIC_SITEMAP_PATHS = [
   '/image-compressor',
   '/image-resizer',
   '/bulk-image-resizer',
+  '/gst-calculator',
+  '/sip-calculator',
+  '/fd-calculator',
+  '/discount-calculator',
+  '/cgpa-to-percentage',
+  '/days-calculator',
+  '/unit-converter',
+  '/number-to-words',
+  '/typing-test',
+  '/encoder-decoder',
+  '/heic-to-jpg',
+  '/svg-to-png',
+  '/image-color-picker',
+  '/qr-code-scanner',
+  '/barcode-generator',
   '/crop-image',
   '/rotate-flip-image',
   '/watermark-image',
@@ -285,7 +300,8 @@ export function createApp() {
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    // The QR scanner on this site may ask for the camera; embedded pages may not.
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
 
     const allowedOriginsRaw = process.env.AMCHIPDF_ALLOWED_ORIGINS || '';
     const allowedOrigins = allowedOriginsRaw

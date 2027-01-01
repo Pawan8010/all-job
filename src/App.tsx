@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { AdBanner } from './components/AdBanner';
 import { AdProvider } from './components/AdProvider';
 import { AdSlot } from './components/AdSlot';
+import { RelatedTools } from './components/RelatedTools';
 import { ToolContentSection } from './components/ToolContentSection';
 import { AuthModal } from './components/AuthModal';
 import { ConsentManager } from './components/ConsentManager';
@@ -43,6 +44,12 @@ const ImageSuiteTools = lazy(() =>
 );
 const BulkImageResizer = lazy(() =>
   import('./components/tools/BulkImageResizer').then((m) => ({ default: m.BulkImageResizer }))
+);
+const EverydayTools = lazy(() =>
+  import('./components/tools/EverydayTools').then((m) => ({ default: m.EverydayTools }))
+);
+const ImageCodeTools = lazy(() =>
+  import('./components/tools/ImageCodeTools').then((m) => ({ default: m.ImageCodeTools }))
 );
 const TrendingTools = lazy(() =>
   import('./components/tools/TrendingTools').then((m) => ({ default: m.TrendingTools }))
@@ -594,6 +601,25 @@ function AppShell({
           />
         );
         break;
+      case '/gst-calculator':
+      case '/sip-calculator':
+      case '/fd-calculator':
+      case '/discount-calculator':
+      case '/cgpa-to-percentage':
+      case '/days-calculator':
+      case '/unit-converter':
+      case '/number-to-words':
+      case '/typing-test':
+      case '/encoder-decoder':
+        content = <EverydayTools key={pathname} toolId={pathname.slice(1)} />;
+        break;
+      case '/heic-to-jpg':
+      case '/svg-to-png':
+      case '/image-color-picker':
+      case '/qr-code-scanner':
+      case '/barcode-generator':
+        content = <ImageCodeTools key={pathname} toolId={pathname.slice(1)} />;
+        break;
       case '/bulk-image-resizer':
         content = <BulkImageResizer />;
         break;
@@ -738,6 +764,7 @@ function AppShell({
         )}
         {content}
         {showToolAds && tool && <ToolContentSection tool={tool} />}
+        {tool && <RelatedTools tool={tool} onNavigate={navigate} />}
         {/* Kept below the help text so it is never next to convert or download buttons */}
         {showToolAds && (
           <div className="max-w-[1040px] mx-auto px-4 sm:px-6 mt-4">

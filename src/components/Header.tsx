@@ -57,6 +57,10 @@ const CONVERT_FROM_PDF: NavToolItem[] = [
 ];
 
 const BUSINESS_UTILITIES: NavToolItem[] = [
+  { id: 'gst-calculator', path: '/gst-calculator', label: 'GST Calculator', product: 'tools' },
+  { id: 'sip-calculator', path: '/sip-calculator', label: 'SIP Calculator', product: 'tools' },
+  { id: 'unit-converter', path: '/unit-converter', label: 'Unit Converter', product: 'tools' },
+  { id: 'qr-code-scanner', path: '/qr-code-scanner', label: 'QR Code Scanner', product: 'tools' },
   { id: 'invoice-generator', path: '/invoice-generator', label: 'Invoice Generator', product: 'excel' },
   { id: 'resume-builder', path: '/resume-builder', label: 'Resume / CV Builder', product: 'word' },
   { id: 'qr-code-generator', path: '/qr-code-generator', label: 'QR Code Generator', product: 'image' },
@@ -79,6 +83,7 @@ const POPULAR_SHORTCUTS: NavToolItem[] = [
   { id: 'compress-image-to-kb', path: '/compress-image-to-kb', label: 'Compress Image to KB', product: 'image' },
   { id: 'image-resizer', path: '/image-resizer', label: 'Image Resizer', product: 'image' },
   { id: 'bulk-image-resizer', path: '/bulk-image-resizer', label: 'Bulk Image Resizer', product: 'image' },
+  { id: 'heic-to-jpg', path: '/heic-to-jpg', label: 'HEIC to JPG', product: 'image' },
   { id: 'passport-photo-maker', path: '/passport-photo-maker', label: 'Passport Photo Maker', product: 'image' },
   { id: 'crop-image', path: '/crop-image', label: 'Crop Image', product: 'image' },
 ];

@@ -152,15 +152,15 @@ export async function encodeGif(rgba: Uint8ClampedArray, width: number, height: 
 }
 
 /** Makes safe, unique output names. Hindi and other non-English names are kept. */
-export function outputName(original: string, format: BulkFormat, used: Set<string>): string {
+export function outputName(original: string, format: BulkFormat, used: Set<string>, suffix = '-resized'): string {
   const stem =
     original
       .replace(/\.[a-z0-9]{1,5}$/i, '')
       .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')
       .trim()
       .slice(0, 80) || 'image';
-  let name = `${stem}-resized.${format}`;
-  for (let n = 2; used.has(name.toLowerCase()); n += 1) name = `${stem}-resized-${n}.${format}`;
+  let name = `${stem}${suffix}.${format}`;
+  for (let n = 2; used.has(name.toLowerCase()); n += 1) name = `${stem}${suffix}-${n}.${format}`;
   used.add(name.toLowerCase());
   return name;
 }

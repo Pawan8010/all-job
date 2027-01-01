@@ -175,6 +175,8 @@ export function resolveBrandForPath(rawPath: string): { brand: AmchiBrandId; lab
     path.startsWith('/image-') ||
     path === '/compress-image-to-kb' ||
     path === '/bulk-image-resizer' ||
+    path === '/heic-to-jpg' ||
+    path === '/svg-to-png' ||
     path === '/crop-image' ||
     path === '/rotate-flip-image' ||
     path === '/watermark-image' ||
@@ -218,6 +220,18 @@ export function resolveBrandForPath(rawPath: string): { brand: AmchiBrandId; lab
     path === '/password-generator' ||
     path === '/json-formatter' ||
     path === '/text-to-speech' ||
+    path === '/gst-calculator' ||
+    path === '/sip-calculator' ||
+    path === '/fd-calculator' ||
+    path === '/discount-calculator' ||
+    path === '/cgpa-to-percentage' ||
+    path === '/days-calculator' ||
+    path === '/unit-converter' ||
+    path === '/number-to-words' ||
+    path === '/typing-test' ||
+    path === '/encoder-decoder' ||
+    path === '/qr-code-scanner' ||
+    path === '/barcode-generator' ||
     path === '/guides' ||
     path.startsWith('/guides/') ||
     path === '/diagnostics' ||
