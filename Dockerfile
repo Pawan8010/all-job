@@ -56,6 +56,7 @@ USER amchi
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:3000/api/health || exit 1
+  CMD curl -fsS "http://127.0.0.1:${PORT}/api/health" || exit 1
 
-CMD ["npx", "tsx", "server.ts"]
+# One process, so stop signals reach the server and less memory is used.
+CMD ["node", "--import", "tsx", "server.ts"]

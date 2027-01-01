@@ -6,7 +6,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import multer from 'multer';
 import { z } from 'zod';
-import { createServer as createViteServer } from 'vite';
 import {
   assertAdminConfigured,
   claimFirstRunAdmin,
@@ -1063,6 +1062,8 @@ async function startServer() {
       });
     }
   } else {
+    // Development only, so production never loads it.
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

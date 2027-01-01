@@ -203,3 +203,27 @@ describe('missing converters', () => {
     }
   });
 });
+
+describe('Render deployment', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  const req = (headers: Record<string, string>) => ({ headers, ip: '10.0.0.1', socket: {} }) as never;
+
+  it('counts visitors by the Cloudflare address on Render only', async () => {
+    const { getClientIp } = await import('../server/security');
+    vi.stubEnv('RENDER', '');
+    expect(getClientIp(req({ 'cf-connecting-ip': '203.0.113.7' }))).toBe('10.0.0.1');
+    vi.stubEnv('RENDER', 'true');
+    expect(getClientIp(req({ 'cf-connecting-ip': '203.0.113.7' }))).toBe('203.0.113.7');
+    expect(getClientIp(req({ 'cf-connecting-ip': 'not an address' }))).toBe('10.0.0.1');
+  });
+
+  it('keeps secrets out of render.yaml', () => {
+    const yaml = fs.readFileSync('render.yaml', 'utf8').replace(/\r/g, '');
+    expect(yaml).toMatch(/ADMIN_PASSWORD\n\s+generateValue: true/);
+    for (const key of ['GEMINI_API_KEY', 'GIPHY_API_KEY']) expect(yaml).toMatch(new RegExp(`${key}\\n\\s+sync: false`));
+  });
+});

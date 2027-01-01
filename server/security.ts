@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import type { Request, Response, NextFunction } from 'express';
@@ -140,6 +141,17 @@ interface RateBucket {
   resetAt: number;
 }
 
+/**
+ * The visitor's address for rate limits. Render is always behind Cloudflare, which sets
+ * CF-Connecting-IP itself; req.ip there can be a proxy shared by many visitors.
+ * Anywhere else a visitor could send that header, so it is ignored.
+ */
+export function getClientIp(req: Request): string {
+  const cf = process.env.RENDER === 'true' ? req.headers['cf-connecting-ip'] : undefined;
+  if (typeof cf === 'string' && isIP(cf)) return cf;
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
 export function createRateLimiter(options: {
   windowMs: number;
   max: number;
@@ -161,7 +173,7 @@ export function createRateLimiter(options: {
   if (typeof timer.unref === 'function') timer.unref();
 
   return (req: Request, res: Response, next: NextFunction) => {
-    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    const key = getClientIp(req);
     const now = Date.now();
     const existing = buckets.get(key);
 

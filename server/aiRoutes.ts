@@ -1,5 +1,5 @@
 import express, { type Request, type Response } from 'express';
-import { GoogleGenAI } from '@google/genai';
+import type { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { createRateLimiter } from './security.ts';
 
@@ -9,10 +9,11 @@ const MAX_INPUT_CHARS = 45_000;
 let cachedClient: GoogleGenAI | null = null;
 let cachedKey: string | undefined;
 
-function getGeminiClient(): GoogleGenAI | null {
+async function getGeminiClient(): Promise<GoogleGenAI | null> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
   if (cachedClient && cachedKey === apiKey) return cachedClient;
+  const { GoogleGenAI } = await import('@google/genai');
   cachedKey = apiKey;
   cachedClient = new GoogleGenAI({
     apiKey,
@@ -85,7 +86,7 @@ function mapGeminiError(err: unknown): { status: number; message: string; code: 
 }
 
 async function runTextInteraction(systemInstruction: string, userPrompt: string): Promise<string> {
-  const ai = getGeminiClient();
+  const ai = await getGeminiClient();
   if (!ai) {
     const err = new Error('GEMINI_API_KEY not configured') as Error & { status?: number; missingKey?: boolean };
     err.status = 503;

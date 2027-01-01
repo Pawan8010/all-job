@@ -80,7 +80,7 @@ function defaultConfig(): AmchiConfig {
   return {
     branding: {
       siteName: 'AmchiPDF',
-      domain: process.env.PUBLIC_DOMAIN || 'amchi.novesta.online',
+      domain: process.env.PUBLIC_DOMAIN || process.env.RENDER_EXTERNAL_HOSTNAME || 'amchi.novesta.online',
       tagline: 'All Your Document Tools in One Place',
       supportEmail: 'novesta111@gmail.com',
     },

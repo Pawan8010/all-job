@@ -3,20 +3,12 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import {
-  Document,
-  HeadingLevel,
-  Packer,
-  PageBreak,
-  Paragraph,
-  TextRun,
-} from 'docx';
+// docx, mammoth, xlsx and pptxgenjs are loaded where they are used: together they hold
+// a lot of memory that an idle server does not need.
+import type { Paragraph as DocxParagraph } from 'docx';
 import JSZip from 'jszip';
-import mammoth from 'mammoth';
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 import { drawText, graphemes, prepareText, setFontLoader, textWidth } from '../src/lib/pdfText.ts';
-import * as XLSX from 'xlsx';
-import PptxGenJS from 'pptxgenjs';
 import { getConfig } from './configStore.ts';
 
 const execFileAsync = promisify(execFile);
@@ -318,8 +310,9 @@ export async function convertPdfToDocx(
   inputPdf: Buffer,
   options: { title?: string } = {}
 ): Promise<{ buffer: Buffer; pageCount: number; paragraphCount: number; extractedChars: number }> {
+  const { Document, HeadingLevel, Packer, PageBreak, Paragraph, TextRun } = await import('docx');
   const pages = await extractPdfStructuredPages(inputPdf);
-  const children: Paragraph[] = [];
+  const children: DocxParagraph[] = [];
   let paragraphCount = 0;
   let extractedChars = 0;
 
@@ -395,6 +388,7 @@ export async function convertPdfToExcel(
   inputPdf: Buffer
 ): Promise<{ buffer: Buffer; pageCount: number; rowCount: number }> {
   const pages = await extractPdfStructuredPages(inputPdf);
+  const XLSX = await import('xlsx');
   const workbook = XLSX.utils.book_new();
   let rowCount = 0;
 
@@ -424,6 +418,7 @@ export async function convertPdfToPptx(
   title = 'AmchiSlides Export'
 ): Promise<{ buffer: Buffer; slideCount: number }> {
   const pages = await extractPdfStructuredPages(inputPdf);
+  const { default: PptxGenJS } = await import('pptxgenjs');
   const pptx = new PptxGenJS();
   pptx.author = 'AmchiSlides / AmchiPDF';
   pptx.title = title.slice(0, 120);
@@ -827,6 +822,7 @@ export async function convertOfficeToPdfWithFallback(
 
     try {
       if (extension === '.docx') {
+        const { default: mammoth } = await import('mammoth');
         const extracted = await mammoth.extractRawText({ buffer: inputBuffer });
         const text = (extracted.value || '').trim();
         const lines = text ? text.split(/\r?\n/) : ['(This Word document contains no selectable text.)'];
@@ -835,6 +831,7 @@ export async function convertOfficeToPdfWithFallback(
       }
 
       if (extension === '.xlsx' || extension === '.xls' || extension === '.ods') {
+        const XLSX = await import('xlsx');
         const wb = XLSX.read(inputBuffer, { type: 'buffer' });
         if (!wb.SheetNames.length) {
           throw new Error('Spreadsheet contains no sheets.');
