@@ -40,6 +40,19 @@ type QuickToolId =
   | 'unlock-pdf'
   | 'ocr-pdf';
 
+type Point = { x: number; y: number };
+
+/** Pointer position as a fraction of the element, kept inside its edges. */
+function pointIn(e: React.PointerEvent<HTMLElement>): Point {
+  const r = e.currentTarget.getBoundingClientRect();
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  return { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
+}
+
+function boxBetween(a: Point, b: Point) {
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+}
+
 export function QuickPdfTools({
   toolId,
   onNavigate,
@@ -68,6 +81,15 @@ export function QuickPdfTools({
   const redactCanvasRef = useRef<HTMLCanvasElement>(null);
   const [redactBoxes, setRedactBoxes] = useState<Array<{ pageIndex: number; x: number; y: number; w: number; h: number }>>([]);
   const [redactStart, setRedactStart] = useState<{ x: number; y: number } | null>(null);
+  const [redactEnd, setRedactEnd] = useState<{ x: number; y: number } | null>(null);
+  const [redactPage, setRedactPage] = useState(0);
+
+  // A finished file no longer matches once the boxes change, so it must not stay downloadable.
+  const changeRedactBoxes = (next: typeof redactBoxes) => {
+    setRedactBoxes(next);
+    setOutBytes(null);
+    setError(null);
+  };
 
   // Results
   const [outBytes, setOutBytes] = useState<Uint8Array | null>(null);
@@ -87,9 +109,11 @@ export function QuickPdfTools({
 
   useEffect(() => {
     if (toolId === 'redact-pdf' && pdfBytes && redactCanvasRef.current) {
-      renderPdfPageToCanvas(pdfBytes, 0, redactCanvasRef.current, 1.1).catch(() => {});
+      renderPdfPageToCanvas(pdfBytes, redactPage, redactCanvasRef.current, 1.1).catch(() => {
+        setError({ message: 'This page could not be shown. Please try again.' });
+      });
     }
-  }, [toolId, pdfBytes]);
+  }, [toolId, pdfBytes, redactPage]);
 
   const loadLocal = async (bytes: Uint8Array, name: string) => {
     setError(null);
@@ -119,6 +143,7 @@ export function QuickPdfTools({
       setFileName(name);
       setPageCount(meta.pageCount);
       setRedactBoxes([]);
+      setRedactPage(0);
     } catch {
       setError({ message: 'This PDF requires a password or cannot be parsed.' });
     }
@@ -166,6 +191,7 @@ export function QuickPdfTools({
         setOutText(res.fullText);
         setOutName(sanitizeClientFilename(stem, 'txt'));
       } else if (toolId === 'redact-pdf') {
+        if (redactBoxes.length === 0) throw new Error('Draw at least one black box first. Nothing is hidden yet.');
         const res = await flattenRedactPdf(pdfBytes, redactBoxes);
         setOutBytes(res);
         setOutName(sanitizeClientFilename(`${stem}-redacted`, 'pdf'));
@@ -194,7 +220,7 @@ export function QuickPdfTools({
     'page-numbers': { title: 'Add Page Numbers', desc: 'Stamp sequential numbering in header or footer margins.' },
     'watermark-pdf': { title: 'Add Watermark', desc: 'Overlay diagonal or horizontal text watermarks with opacity control.' },
     'pdf-to-text': { title: 'PDF to Text', desc: 'Extract selectable plain text from every page inside your browser.' },
-    'redact-pdf': { title: 'Redact PDF (Visual Flatten)', desc: 'Draw blackouts on Page 1 and flatten every page to raster images.' },
+    'redact-pdf': { title: 'Redact PDF (Visual Flatten)', desc: 'Draw black boxes on any page. Every page is then saved as a picture, so the hidden words are gone.' },
     'protect-pdf': { title: 'Protect PDF', desc: 'Apply password encryption securely on the server (AES-256 via qpdf or 128-bit via Ghostscript).' },
     'unlock-pdf': { title: 'Unlock PDF', desc: 'Remove password protection from PDFs you own securely on the server.' },
     'ocr-pdf': { title: 'OCR PDF', desc: 'Add a searchable text layer to scanned PDFs via OCRmyPDF and Tesseract when enabled on the host.' },
@@ -371,35 +397,78 @@ export function QuickPdfTools({
 
           {toolId === 'redact-pdf' && (
             <div>
-              <div className="flex items-center justify-between mb-2 text-xs text-ink-muted">
-                <span>Drag rectangles on Page 1 below to mark visual blackouts ({redactBoxes.length} placed)</span>
-                <button type="button" onClick={() => setRedactBoxes([])} className="hover:text-ink cursor-pointer">Clear boxes</button>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs text-ink-muted">
+                <span>Drag over anything you want to hide ({redactBoxes.length} {redactBoxes.length === 1 ? 'box' : 'boxes'} placed)</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={redactBoxes.length === 0}
+                    onClick={() => changeRedactBoxes(redactBoxes.slice(0, -1))}
+                    className="min-h-[36px] px-3 rounded-lg border border-line hover:text-ink disabled:opacity-45 cursor-pointer"
+                  >
+                    Undo last box
+                  </button>
+                  <button
+                    type="button"
+                    disabled={redactBoxes.length === 0}
+                    onClick={() => changeRedactBoxes([])}
+                    className="min-h-[36px] px-3 rounded-lg border border-line hover:text-ink disabled:opacity-45 cursor-pointer"
+                  >
+                    Clear boxes
+                  </button>
+                </div>
               </div>
+              {pageCount > 1 && (
+                <div className="flex items-center justify-center gap-3 mb-2 text-sm text-ink">
+                  <button
+                    type="button"
+                    disabled={redactPage === 0}
+                    onClick={() => setRedactPage(redactPage - 1)}
+                    className="min-h-[40px] px-3 rounded-lg border border-line disabled:opacity-45 cursor-pointer"
+                  >
+                    Previous page
+                  </button>
+                  <span aria-live="polite" className="tabular-nums">Page {redactPage + 1} of {pageCount}</span>
+                  <button
+                    type="button"
+                    disabled={redactPage >= pageCount - 1}
+                    onClick={() => setRedactPage(redactPage + 1)}
+                    className="min-h-[40px] px-3 rounded-lg border border-line disabled:opacity-45 cursor-pointer"
+                  >
+                    Next page
+                  </button>
+                </div>
+              )}
               <div className="overflow-x-auto bg-surface-muted p-3 rounded-lg border border-line flex justify-center">
                 <div
-                  className="relative inline-block cursor-crosshair select-none"
+                  className="relative inline-block cursor-crosshair select-none touch-none"
                   onPointerDown={(e) => {
-                    const r = e.currentTarget.getBoundingClientRect();
-                    setRedactStart({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setRedactStart(pointIn(e));
+                    setRedactEnd(null);
+                  }}
+                  onPointerMove={(e) => {
+                    if (redactStart) setRedactEnd(pointIn(e));
+                  }}
+                  onPointerCancel={() => {
+                    setRedactStart(null);
+                    setRedactEnd(null);
                   }}
                   onPointerUp={(e) => {
                     if (!redactStart) return;
-                    const r = e.currentTarget.getBoundingClientRect();
-                    const ex = (e.clientX - r.left) / r.width;
-                    const ey = (e.clientY - r.top) / r.height;
-                    const w = Math.abs(ex - redactStart.x);
-                    const h = Math.abs(ey - redactStart.y);
-                    if (w > 0.01 && h > 0.01) {
-                      setRedactBoxes((prev) => [
-                        ...prev,
-                        { pageIndex: 0, x: Math.min(redactStart.x, ex), y: Math.min(redactStart.y, ey), w, h },
-                      ]);
+                    const box = boxBetween(redactStart, pointIn(e));
+                    if (box.w > 0.005 && box.h > 0.005) {
+                      changeRedactBoxes([...redactBoxes, { pageIndex: redactPage, ...box }]);
                     }
                     setRedactStart(null);
+                    setRedactEnd(null);
                   }}
                 >
                   <canvas ref={redactCanvasRef} className="block max-w-full h-auto bg-white" />
-                  {redactBoxes.map((b, i) => (
+                  {[
+                    ...redactBoxes.filter((b) => b.pageIndex === redactPage),
+                    ...(redactStart && redactEnd ? [boxBetween(redactStart, redactEnd)] : []),
+                  ].map((b, i) => (
                     <div
                       key={i}
                       style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}

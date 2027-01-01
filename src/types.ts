@@ -84,6 +84,8 @@ export interface ServerCapabilities {
 }
 
 export interface ConversionJobResult {
+  /** 'node' means the simple built-in converter was used. */
+  engine?: string;
   jobId: string;
   accessToken: string;
   state?: string;

@@ -440,6 +440,11 @@ export function OfficeSuiteTools({ toolId }: { toolId: OfficeToolId }) {
             <p className="text-xs text-ink-muted mt-1 tabular-nums">
               {serverJob.outputFilename} · {formatBytes(serverJob.outputBytes)}
             </p>
+            {serverJob.engine === 'node' && serverJob.operation === 'office-to-pdf' && (
+              <p className="text-xs text-[#6b3f04] mt-2 max-w-md">
+                Simple version: this PDF has the text only. Pictures, colours and layout were left out because full conversion is not available right now.
+              </p>
+            )}
           </div>
           <div className="flex gap-2">
             <button
