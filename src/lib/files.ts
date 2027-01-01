@@ -90,7 +90,7 @@ export function uid(prefix = 'item'): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** Strips characters outside WinAnsi encoding so pdf-lib StandardFonts never throw */
+/** Keeps what our PDFs can draw: WinAnsi, plus Devanagari and ₹ via lib/pdfText. Strips the rest. */
 export function sanitizeWinAnsi(input: string): string {
   return String(input ?? '')
     .replace(/\u2014|\u2013/g, '-')
@@ -100,6 +100,6 @@ export function sanitizeWinAnsi(input: string): string {
     .replace(/\u2022/g, '*')
     .replace(/\u00A0/g, ' ')
     .replace(/\t/g, '  ')
-    .replace(/[^\x0A\x0D\x20-\x7E\xA1-\xFF]/g, '');
+    .replace(/[^\x0A\x0D\x20-\x7E\xA1-\xFF\u0900-\u097F\u200C\u200D\u20B9]/g, '');
 }
 

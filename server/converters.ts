@@ -13,7 +13,8 @@ import {
 } from 'docx';
 import JSZip from 'jszip';
 import mammoth from 'mammoth';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
+import { drawText, graphemes, prepareText, setFontLoader, textWidth } from '../src/lib/pdfText.ts';
 import * as XLSX from 'xlsx';
 import PptxGenJS from 'pptxgenjs';
 import { getConfig } from './configStore.ts';
@@ -127,7 +128,7 @@ export async function probeCapabilities(forceRefresh = false): Promise<ServerCap
     tesseract: {
       ...tesseract,
       license: 'Apache-2.0 (commercial SaaS friendly)',
-      installHint: 'apt-get update && apt-get install -y tesseract-ocr tesseract-ocr-eng',
+      installHint: 'apt-get update && apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-hin tesseract-ocr-mar',
     },
     ocrmypdf: {
       ...ocrmypdf,
@@ -537,7 +538,7 @@ export async function ocrPdfWithOcrmypdf(inputPdf: Buffer, lang = 'eng'): Promis
     );
   }
 
-  const safeLang = /^[a-z]{3}(\+[a-z]{3})?$/.test(lang) ? lang : 'eng';
+  const safeLang = /^[a-z]{3}(\+[a-z]{3}){0,2}$/.test(lang) ? lang : 'eng';
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'amchipdf-ocr-'));
   const inputPath = path.join(tempDir, 'input.pdf');
   const outputPath = path.join(tempDir, 'output.pdf');
@@ -630,6 +631,10 @@ export async function unlockPdfWithQpdf(inputPdf: Buffer, password: string): Pro
   }
 }
 
+setFontLoader((weight) =>
+  fs.readFile(new URL(`../public/fonts/NotoSansDevanagari-${weight}.ttf`, import.meta.url))
+);
+
 function toWinAnsi(raw: string): string {
   return raw
     .replace(/\r\n/g, '\n')
@@ -640,12 +645,12 @@ function toWinAnsi(raw: string): string {
     .replace(/[\u2013\u2014]/g, '-')
     .replace(/\u2026/g, '...')
     .replace(/\u00A0/g, ' ')
-    .replace(/[^\x20-\x7E\xA1-\xFF\n]/g, '');
+    .replace(/[^\x20-\x7E\xA1-\xFF\n\u0900-\u097F\u200C\u200D\u20B9]/g, '');
 }
 
 function wrapTextToWidth(
   text: string,
-  font: { widthOfTextAtSize: (t: string, s: number) => number },
+  font: PDFFont,
   size: number,
   maxWidth: number
 ): string[] {
@@ -660,17 +665,17 @@ function wrapTextToWidth(
     let current = '';
     for (const word of words) {
       const candidate = current ? `${current} ${word}` : word;
-      if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      if (textWidth(font, candidate, size) <= maxWidth) {
         current = candidate;
       } else {
         if (current) out.push(current);
-        if (font.widthOfTextAtSize(word, size) <= maxWidth) {
+        if (textWidth(font, word, size) <= maxWidth) {
           current = word;
         } else {
           // Break very long tokens safely
           let chunk = '';
-          for (const ch of word) {
-            if (font.widthOfTextAtSize(chunk + ch, size) > maxWidth && chunk) {
+          for (const ch of graphemes(word)) {
+            if (textWidth(font, chunk + ch, size) > maxWidth && chunk) {
               out.push(chunk);
               chunk = ch;
             } else {
@@ -706,6 +711,7 @@ async function renderTextLinesToPdf(
   const pdfDoc = await PDFDocument.create();
   if (options.docTitle) pdfDoc.setTitle(toWinAnsi(options.docTitle).slice(0, 120));
   pdfDoc.setProducer('AmchiPDF Office Converter');
+  await prepareText(pdfDoc, sections);
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
@@ -750,7 +756,7 @@ async function renderTextLinesToPdf(
       for (const hl of hLines) {
         ensureSpace(headingLineHeight);
         if (hl) {
-          page.drawText(hl, { x: marginX, y, size: headingSize, font: bold, color: rgb(0.08, 0.08, 0.07) });
+          drawText(page, hl, { x: marginX, y, size: headingSize, font: bold, color: rgb(0.08, 0.08, 0.07) });
         }
         y -= headingLineHeight;
       }
@@ -763,7 +769,7 @@ async function renderTextLinesToPdf(
       for (const wl of wrapped) {
         ensureSpace(lineHeight);
         if (wl) {
-          page.drawText(wl, { x: marginX, y, size: bodySize, font, color: rgb(0.18, 0.18, 0.16) });
+          drawText(page, wl, { x: marginX, y, size: bodySize, font, color: rgb(0.18, 0.18, 0.16) });
         }
         y -= lineHeight;
       }
@@ -775,7 +781,7 @@ async function renderTextLinesToPdf(
   const pages = pdfDoc.getPages();
   pages.forEach((p, idx) => {
     const label = `AmchiPDF · Page ${idx + 1} of ${pages.length}`;
-    p.drawText(label, {
+    drawText(p, label, {
       x: marginX,
       y: 22,
       size: 8.5,

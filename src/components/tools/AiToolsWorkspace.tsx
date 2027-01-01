@@ -440,12 +440,12 @@ export function AiToolsWorkspace({
   const handleExportPdf = async (textToExport: string) => {
     try {
       const cleaned = textToExport.replace(/\*\*/g, '');
-      const hasNonLatin = /[^\x0A\x0D\x20-\x7E\xA1-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u00A0\t]/.test(
+      const hasNonLatin = /[^\x0A\x0D\x20-\x7E\xA1-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u00A0\t\u0900-\u097F\u200C\u200D\u20B9]/.test(
         cleaned
       );
       if (hasNonLatin) {
         setNotice(
-          'This output includes non-Latin characters (e.g. Hindi, Arabic, CJK, or emoji). Use TXT download or Copy to preserve every character.'
+          'This output includes non-Latin characters (e.g. Arabic, Chinese or emoji) that the PDF leaves out. Use TXT download or Copy to preserve every character.'
         );
       }
       const bytes = await textToPdf(meta.title, cleaned);

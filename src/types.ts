@@ -64,10 +64,8 @@ export interface PdfAnnotation {
 
 export interface ServerEngineProbe {
   available: boolean;
-  binary: string | null;
   version: string | null;
   license: string;
-  installHint: string;
 }
 
 export interface ServerCapabilities {

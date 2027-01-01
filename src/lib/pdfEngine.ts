@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { PDFDocument, rgb, degrees, StandardFonts } from 'pdf-lib';
 import type { OrganizePageItem, PdfAnnotation } from '../types';
 import { sanitizeClientFilename, sanitizeWinAnsi } from './files';
+import { drawText, prepareText, textWidth } from './pdfText';
 
 // Lazily configure pdfjs-dist in browser with local Vite-bundled worker (no external CDN)
 let pdfjsPromise: Promise<typeof import('pdfjs-dist')> | null = null;
@@ -543,6 +544,7 @@ export async function applyAnnotationsToPdf(
   annotations: PdfAnnotation[]
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.load(sourceBytes);
+  await prepareText(doc, annotations.map((ann) => ann.text ?? '').join(''));
   const fonts = {
     Helvetica: await doc.embedFont(StandardFonts.Helvetica),
     TimesRoman: await doc.embedFont(StandardFonts.TimesRoman),
@@ -567,12 +569,12 @@ export async function applyAnnotationsToPdf(
       const boxW = (ann.width || 0.4) * pageW;
       const lines = sanitizeWinAnsi(ann.text).split('\n');
       lines.forEach((line, idx) => {
-        const lineW = font.widthOfTextAtSize(line, size);
+        const lineW = textWidth(font, line, size);
         let drawX = xBase;
         if (ann.align === 'center') drawX = xBase + Math.max(0, (boxW - lineW) / 2);
         else if (ann.align === 'right') drawX = xBase + Math.max(0, boxW - lineW);
 
-        page.drawText(line, {
+        drawText(page, line, {
           x: drawX,
           y: pageH - yTop - size - idx * (size * 1.25),
           size,
@@ -788,10 +790,10 @@ export async function createSamplePdf(label = 'AmchiPDF Sample Document'): Promi
       color: accent,
     });
 
-    page.drawText('AmchiPDF', { x: 48, y: 752, size: 12, font: bold, color: accent });
-    page.drawText(s.subtitle, { x: 350, y: 752, size: 10, font: regular, color: muted });
+    drawText(page, 'AmchiPDF', { x: 48, y: 752, size: 12, font: bold, color: accent });
+    drawText(page, s.subtitle, { x: 350, y: 752, size: 10, font: regular, color: muted });
 
-    page.drawText(s.title, { x: 48, y: 700, size: 22, font: bold, color: ink });
+    drawText(page, s.title, { x: 48, y: 700, size: 22, font: bold, color: ink });
 
     let y = 656;
     for (const line of s.body) {
@@ -799,7 +801,7 @@ export async function createSamplePdf(label = 'AmchiPDF Sample Document'): Promi
         y -= 12;
         continue;
       }
-      page.drawText(line, { x: 48, y, size: 12, font: regular, color: ink });
+      drawText(page, line, { x: 48, y, size: 12, font: regular, color: ink });
       y -= 20;
     }
 
@@ -813,19 +815,19 @@ export async function createSamplePdf(label = 'AmchiPDF Sample Document'): Promi
       borderWidth: 1,
     });
 
-    page.drawText(`Reference Block — Section 0${i + 1}`, {
+    drawText(page, `Reference Block — Section 0${i + 1}`, {
       x: 68,
       y: 498,
       size: 13,
       font: bold,
       color: ink,
     });
-    page.drawText(
+    drawText(page, 
       'Generated locally for testing page rotation, clipping, highlight boxes, and DOCX text extraction.',
       { x: 68, y: 472, size: 10, font: regular, color: muted }
     );
 
-    page.drawText(`AmchiPDF · Document Page ${i + 1} / ${sections.length}`, {
+    drawText(page, `AmchiPDF · Document Page ${i + 1} / ${sections.length}`, {
       x: 48,
       y: 42,
       size: 9,

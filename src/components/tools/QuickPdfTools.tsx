@@ -356,19 +356,19 @@ export function QuickPdfTools({
 
           {toolId === 'ocr-pdf' && (
             <label className="block max-w-xs text-xs">
-              <span className="block text-ink-muted mb-1">Language code (3-letter ISO, e.g. eng or eng+hin)</span>
-              <input
-                type="text"
+              <span className="block text-ink-muted mb-1">Language in the document</span>
+              <select
                 value={ocrLang}
-                onChange={(e) => setOcrLang(e.target.value.toLowerCase().trim())}
-                placeholder="eng"
-                className="w-full min-h-[42px] px-3 rounded-lg border border-line bg-canvas text-ink font-mono"
-              />
-              {ocrLang && !/^[a-z]{3}(\+[a-z]{3})?$/.test(ocrLang) && (
-                <span className="block text-[11px] text-bad-text mt-1">
-                  Invalid code format — defaulting to eng on server if unchanged.
-                </span>
-              )}
+                onChange={(e) => setOcrLang(e.target.value)}
+                className="w-full min-h-[42px] px-3 rounded-lg border border-line bg-canvas text-ink"
+              >
+                <option value="eng">English</option>
+                <option value="hin">हिन्दी (Hindi)</option>
+                <option value="mar">मराठी (Marathi)</option>
+                <option value="hin+eng">Hindi + English</option>
+                <option value="mar+eng">Marathi + English</option>
+                <option value="mar+hin+eng">Marathi + Hindi + English</option>
+              </select>
             </label>
           )}
 

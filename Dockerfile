@@ -27,6 +27,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-noto-core \
     qpdf \
     tesseract-ocr \
+    tesseract-ocr-hin \
+    tesseract-ocr-mar \
     ocrmypdf \
     poppler-utils \
     curl \

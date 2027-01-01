@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
+import { drawText, graphemes, prepareText, textWidth } from './pdfText';
 import { sanitizeWinAnsi, type DocPageSize } from './trendingEngine';
 import type { ExtendedResumeData } from './resumeTemplates';
 
@@ -136,11 +137,11 @@ async function embedDataUrlImage(pdf: PDFDocument, dataUrl?: string): Promise<PD
 function truncateToWidth(text: string, font: PDFFont, size: number, maxWidth: number): string {
   const safe = sanitizeWinAnsi(text);
   if (maxWidth <= 0) return '';
-  if (font.widthOfTextAtSize(safe, size) <= maxWidth) return safe;
+  if (textWidth(font, safe, size) <= maxWidth) return safe;
   const ell = '...';
   let out = safe;
-  while (out.length > 0 && font.widthOfTextAtSize(out + ell, size) > maxWidth) {
-    out = out.slice(0, -1);
+  while (out.length > 0 && textWidth(font, out + ell, size) > maxWidth) {
+    out = graphemes(out).slice(0, -1).join('');
   }
   return out ? out + ell : '';
 }
@@ -151,12 +152,12 @@ function wrapLines(text: string, font: PDFFont, size: number, maxWidth: number):
   if (rawWords.length === 0) return [''];
 
   const breakOversized = (word: string): string[] => {
-    if (font.widthOfTextAtSize(word, size) <= maxWidth) return [word];
+    if (textWidth(font, word, size) <= maxWidth) return [word];
     const parts: string[] = [];
     let chunk = '';
-    for (const ch of word) {
+    for (const ch of graphemes(word)) {
       const next = chunk + ch;
-      if (chunk && font.widthOfTextAtSize(next, size) > maxWidth) {
+      if (chunk && textWidth(font, next, size) > maxWidth) {
         parts.push(chunk);
         chunk = ch;
       } else {
@@ -172,7 +173,7 @@ function wrapLines(text: string, font: PDFFont, size: number, maxWidth: number):
   let cur = words[0];
   for (let i = 1; i < words.length; i++) {
     const cand = `${cur} ${words[i]}`;
-    if (font.widthOfTextAtSize(cand, size) <= maxWidth) {
+    if (textWidth(font, cand, size) <= maxWidth) {
       cur = cand;
     } else {
       out.push(cur);
@@ -192,6 +193,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(sanitizeWinAnsi(`Invoice ${data.invoiceNumber}`));
   pdf.setCreator('AmchiPDF Invoice Generator');
+  await prepareText(pdf, data);
 
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -210,14 +212,14 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
     const lw = logoImg.width * scale;
     const lh = logoImg.height * scale;
     page.drawImage(logoImg, { x: margin, y: y - lh + 24, width: lw, height: lh });
-    page.drawText('INVOICE', { x: margin + lw + 12, y: y + 2, size: 22, font: bold, color: rgb(0.14, 0.14, 0.18) });
+    drawText(page, 'INVOICE', { x: margin + lw + 12, y: y + 2, size: 22, font: bold, color: rgb(0.14, 0.14, 0.18) });
   } else {
-    page.drawText('INVOICE', { x: margin, y, size: 28, font: bold, color: rgb(0.14, 0.14, 0.18) });
+    drawText(page, 'INVOICE', { x: margin, y, size: 28, font: bold, color: rgb(0.14, 0.14, 0.18) });
   }
 
   const invLabel = sanitizeWinAnsi(`#${data.invoiceNumber || '0001'}`);
-  const invW = bold.widthOfTextAtSize(invLabel, 14);
-  page.drawText(invLabel, {
+  const invW = textWidth(bold, invLabel, 14);
+  drawText(page, invLabel, {
     x: pageW - margin - invW,
     y: y + 10,
     size: 14,
@@ -233,7 +235,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
         : bTxt === 'DRAFT'
         ? rgb(0.4, 0.4, 0.48)
         : rgb(0.76, 0.22, 0.14);
-    const bw = bold.widthOfTextAtSize(bTxt, 8) + 12;
+    const bw = textWidth(bold, bTxt, 8) + 12;
     page.drawRectangle({
       x: pageW - margin - bw,
       y: y - 24,
@@ -241,7 +243,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
       height: 14,
       color: bColor,
     });
-    page.drawText(bTxt, {
+    drawText(page, bTxt, {
       x: pageW - margin - bw + 6,
       y: y - 20,
       size: 8,
@@ -251,8 +253,8 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   }
 
   const dateLine = sanitizeWinAnsi(`Issued: ${data.issueDate}  |  Due: ${data.dueDate}`);
-  const dateW = regular.widthOfTextAtSize(dateLine, 9.5);
-  page.drawText(dateLine, {
+  const dateW = textWidth(regular, dateLine, 9.5);
+  drawText(page, dateLine, {
     x: pageW - margin - dateW,
     y: y - 6,
     size: 9.5,
@@ -270,18 +272,18 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
 
   y -= 24;
   const colW = (contentW - 24) / 2;
-  page.drawText('FROM', { x: margin, y, size: 8.5, font: bold, color: rgb(0.45, 0.45, 0.5) });
-  page.drawText('BILL TO', { x: margin + colW + 24, y, size: 8.5, font: bold, color: rgb(0.45, 0.45, 0.5) });
+  drawText(page, 'FROM', { x: margin, y, size: 8.5, font: bold, color: rgb(0.45, 0.45, 0.5) });
+  drawText(page, 'BILL TO', { x: margin + colW + 24, y, size: 8.5, font: bold, color: rgb(0.45, 0.45, 0.5) });
 
   y -= 16;
-  page.drawText(truncateToWidth(data.fromName || 'Your Business', bold, 12, colW), {
+  drawText(page, truncateToWidth(data.fromName || 'Your Business', bold, 12, colW), {
     x: margin,
     y,
     size: 12,
     font: bold,
     color: rgb(0.14, 0.14, 0.18),
   });
-  page.drawText(truncateToWidth(data.toName || 'Client Name', bold, 12, colW), {
+  drawText(page, truncateToWidth(data.toName || 'Client Name', bold, 12, colW), {
     x: margin + colW + 24,
     y,
     size: 12,
@@ -295,10 +297,10 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   const addrCount = Math.max(fromLines.length, toLines.length);
   for (let i = 0; i < addrCount; i++) {
     if (fromLines[i]) {
-      page.drawText(fromLines[i].slice(0, 48), { x: margin, y, size: 9.5, font: regular, color: rgb(0.32, 0.32, 0.38) });
+      drawText(page, fromLines[i].slice(0, 48), { x: margin, y, size: 9.5, font: regular, color: rgb(0.32, 0.32, 0.38) });
     }
     if (toLines[i]) {
-      page.drawText(toLines[i].slice(0, 48), {
+      drawText(page, toLines[i].slice(0, 48), {
         x: margin + colW + 24,
         y,
         size: 9.5,
@@ -311,7 +313,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
 
   // Table header helper (reused when line items spill onto additional pages)
   const drawInvoiceFooter = () => {
-    page.drawText('Generated free with AmchiPDF', {
+    drawText(page, 'Generated free with AmchiPDF', {
       x: margin,
       y: 24,
       size: 8,
@@ -328,10 +330,10 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
       height: 24,
       color: rgb(0.15, 0.15, 0.19),
     });
-    page.drawText('DESCRIPTION', { x: margin + 10, y, size: 8.5, font: bold, color: rgb(1, 1, 1) });
-    page.drawText('QTY', { x: margin + contentW - 210, y, size: 8.5, font: bold, color: rgb(1, 1, 1) });
-    page.drawText('RATE', { x: margin + contentW - 148, y, size: 8.5, font: bold, color: rgb(1, 1, 1) });
-    page.drawText('AMOUNT', { x: margin + contentW - 76, y, size: 8.5, font: bold, color: rgb(1, 1, 1) });
+    drawText(page, 'DESCRIPTION', { x: margin + 10, y, size: 8.5, font: bold, color: rgb(1, 1, 1) });
+    drawText(page, 'QTY', { x: margin + contentW - 210, y, size: 8.5, font: bold, color: rgb(1, 1, 1) });
+    drawText(page, 'RATE', { x: margin + contentW - 148, y, size: 8.5, font: bold, color: rgb(1, 1, 1) });
+    drawText(page, 'AMOUNT', { x: margin + contentW - 76, y, size: 8.5, font: bold, color: rgb(1, 1, 1) });
     y -= 26;
   };
 
@@ -340,7 +342,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
     page = pdf.addPage([pageW, pageH]);
     page.drawRectangle({ x: 0, y: pageH - 8, width: pageW, height: 8, color: accent });
     y = pageH - 44;
-    page.drawText(sanitizeWinAnsi(`INVOICE #${data.invoiceNumber || '0001'} (continued)`), {
+    drawText(page, sanitizeWinAnsi(`INVOICE #${data.invoiceNumber || '0001'} (continued)`), {
       x: margin,
       y,
       size: 9.5,
@@ -370,9 +372,9 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
       startContinuationPage(true);
     }
 
-    page.drawText(wrapped[0], { x: margin + 10, y, size: 10, font: regular, color: rgb(0.18, 0.18, 0.22) });
-    page.drawText(String(qty), { x: margin + contentW - 210, y, size: 10, font: regular, color: rgb(0.25, 0.25, 0.3) });
-    page.drawText(formatInvoiceMoney(rate, data.currency), {
+    drawText(page, wrapped[0], { x: margin + 10, y, size: 10, font: regular, color: rgb(0.18, 0.18, 0.22) });
+    drawText(page, String(qty), { x: margin + contentW - 210, y, size: 10, font: regular, color: rgb(0.25, 0.25, 0.3) });
+    drawText(page, formatInvoiceMoney(rate, data.currency), {
       x: margin + contentW - 148,
       y,
       size: 10,
@@ -380,8 +382,8 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
       color: rgb(0.25, 0.25, 0.3),
     });
     const amtTxt = formatInvoiceMoney(amt, data.currency);
-    const amtW = bold.widthOfTextAtSize(amtTxt, 10);
-    page.drawText(amtTxt, {
+    const amtW = textWidth(bold, amtTxt, 10);
+    drawText(page, amtTxt, {
       x: pageW - margin - 10 - amtW,
       y,
       size: 10,
@@ -391,7 +393,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
 
     for (let li = 1; li < wrapped.length; li++) {
       y -= 13;
-      page.drawText(wrapped[li], { x: margin + 10, y, size: 9.5, font: regular, color: rgb(0.32, 0.32, 0.38) });
+      drawText(page, wrapped[li], { x: margin + 10, y, size: 9.5, font: regular, color: rgb(0.32, 0.32, 0.38) });
     }
     y -= 10;
     page.drawLine({
@@ -420,9 +422,9 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
     const f = isGrand ? bold : regular;
     const s = isGrand ? 12.5 : 10;
     const c = isGrand ? accent : rgb(0.3, 0.3, 0.35);
-    page.drawText(label, { x: labelX, y, size: s, font: f, color: isGrand ? rgb(0.14, 0.14, 0.18) : c });
-    const w = f.widthOfTextAtSize(val, s);
-    page.drawText(val, { x: pageW - margin - 10 - w, y, size: s, font: f, color: c });
+    drawText(page, label, { x: labelX, y, size: s, font: f, color: isGrand ? rgb(0.14, 0.14, 0.18) : c });
+    const w = textWidth(f, val, s);
+    drawText(page, val, { x: pageW - margin - 10 - w, y, size: s, font: f, color: c });
     y -= isGrand ? 24 : 17;
   };
 
@@ -453,7 +455,7 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   const footerY = y - 14;
   if (qrImg) {
     page.drawImage(qrImg, { x: pageW - margin - 78, y: footerY - 68, width: 78, height: 78 });
-    page.drawText('Scan to pay', {
+    drawText(page, 'Scan to pay', {
       x: pageW - margin - 66,
       y: footerY - 79,
       size: 7.5,
@@ -465,17 +467,17 @@ export async function buildInvoicePdf(data: InvoiceData): Promise<Uint8Array> {
   if (data.notes.trim() || data.paymentLink?.trim()) {
     let ny = footerY;
     const notesW = qrImg ? contentW - 100 : contentW;
-    page.drawText('NOTES & PAYMENT TERMS', { x: margin, y: ny, size: 8.5, font: bold, color: rgb(0.45, 0.45, 0.5) });
+    drawText(page, 'NOTES & PAYMENT TERMS', { x: margin, y: ny, size: 8.5, font: bold, color: rgb(0.45, 0.45, 0.5) });
     ny -= 14;
     if (data.notes.trim()) {
       for (const line of wrapLines(data.notes, regular, 9.5, notesW).slice(0, 5)) {
-        page.drawText(line, { x: margin, y: ny, size: 9.5, font: regular, color: rgb(0.32, 0.32, 0.38) });
+        drawText(page, line, { x: margin, y: ny, size: 9.5, font: regular, color: rgb(0.32, 0.32, 0.38) });
         ny -= 13;
       }
     }
     if (data.paymentLink?.trim()) {
       for (const ln of wrapLines(`Pay online: ${data.paymentLink.trim()}`, regular, 8.5, notesW).slice(0, 2)) {
-        page.drawText(ln, {
+        drawText(page, ln, {
           x: margin,
           y: ny - 2,
           size: 8.5,
@@ -505,6 +507,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
   const pdf = await PDFDocument.create();
   pdf.setTitle(sanitizeWinAnsi(`${data.fullName || 'Resume'} - CV`));
   pdf.setCreator('AmchiPDF Resume Builder');
+  await prepareText(pdf, data);
 
   const regular = await pdf.embedFont(
     data.fontId === 'serif'
@@ -540,10 +543,10 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     if (pageRef.y - 34 < minBottom) onNewPage();
     if (style === 'pill') {
       pageRef.page.drawRectangle({ x, y: pageRef.y - 4, width, height: 18, color: accentTint });
-      pageRef.page.drawText(title.toUpperCase(), { x: x + 6, y: pageRef.y + 1, size: 9, font: bold, color: accent });
+      drawText(pageRef.page, title.toUpperCase(), { x: x + 6, y: pageRef.y + 1, size: 9, font: bold, color: accent });
       pageRef.y -= 18;
     } else {
-      pageRef.page.drawText(title.toUpperCase(), {
+      drawText(pageRef.page, title.toUpperCase(), {
         x,
         y: pageRef.y,
         size: 9.8,
@@ -582,7 +585,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     const sideMinY = 28;
     const sideHeading = (txt: string): boolean => {
       if (sy < sideMinY + 26) return false;
-      page.drawText(txt.toUpperCase(), { x: 18, y: sy, size: 8.5, font: bold, color: rgb(0.95, 0.96, 0.98) });
+      drawText(page, txt.toUpperCase(), { x: 18, y: sy, size: 8.5, font: bold, color: rgb(0.95, 0.96, 0.98) });
       sy -= 5;
       page.drawLine({ start: { x: 18, y: sy }, end: { x: sideW - 20, y: sy }, thickness: 0.7, color: accent });
       sy -= 13;
@@ -594,7 +597,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         if (sy < sideMinY) break;
         for (const ln of wrapLines(part, regular, 8.2, sideW - 34)) {
           if (sy < sideMinY) break;
-          page.drawText(ln, { x: 18, y: sy, size: 8.2, font: regular, color: rgb(0.82, 0.84, 0.9) });
+          drawText(page, ln, { x: 18, y: sy, size: 8.2, font: regular, color: rgb(0.82, 0.84, 0.9) });
           sy -= 11.5;
         }
         sy -= 2;
@@ -608,7 +611,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         if (sy < sideMinY) break;
         for (const ln of wrapLines(`- ${sk}`, regular, 8.4, sideW - 34)) {
           if (sy < sideMinY) break;
-          page.drawText(ln, { x: 18, y: sy, size: 8.4, font: regular, color: rgb(0.86, 0.88, 0.93) });
+          drawText(page, ln, { x: 18, y: sy, size: 8.4, font: regular, color: rgb(0.86, 0.88, 0.93) });
           sy -= 12;
         }
       }
@@ -618,7 +621,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     if (data.languages.length > 0 && sideHeading('Languages')) {
       for (const lang of data.languages) {
         if (!lang.name.trim() || sy < sideMinY) continue;
-        page.drawText(truncateToWidth(`${lang.name} (${lang.level})`, regular, 8.4, sideW - 34), {
+        drawText(page, truncateToWidth(`${lang.name} (${lang.level})`, regular, 8.4, sideW - 34), {
           x: 18,
           y: sy,
           size: 8.4,
@@ -635,11 +638,11 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         if (!cert.name.trim() || sy < sideMinY) continue;
         for (const ln of wrapLines(`${cert.name}${cert.year ? ` (${cert.year})` : ''}`, bold, 8, sideW - 34)) {
           if (sy < sideMinY) break;
-          page.drawText(ln, { x: 18, y: sy, size: 8, font: bold, color: rgb(0.95, 0.96, 0.98) });
+          drawText(page, ln, { x: 18, y: sy, size: 8, font: bold, color: rgb(0.95, 0.96, 0.98) });
           sy -= 10.5;
         }
         if (cert.issuer.trim() && sy >= sideMinY) {
-          page.drawText(truncateToWidth(cert.issuer, regular, 7.5, sideW - 34), {
+          drawText(page, truncateToWidth(cert.issuer, regular, 7.5, sideW - 34), {
             x: 18,
             y: sy,
             size: 7.5,
@@ -660,7 +663,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       ref.y = pageH - 44;
     };
 
-    ref.page.drawText(sanitizeWinAnsi(data.fullName || 'Your Name'), {
+    drawText(ref.page, sanitizeWinAnsi(data.fullName || 'Your Name'), {
       x: mainX,
       y: ref.y,
       size: 22,
@@ -669,7 +672,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     });
     ref.y -= 18;
     if (data.headline.trim()) {
-      ref.page.drawText(sanitizeWinAnsi(data.headline), {
+      drawText(ref.page, sanitizeWinAnsi(data.headline), {
         x: mainX,
         y: ref.y,
         size: 11.5,
@@ -683,7 +686,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       drawRichSection(ref, 'Profile Summary', mainX, mainW, 40, ensureMain, 'underline');
       for (const ln of wrapLines(data.summary, regular, 9.5, mainW)) {
         if (ref.y < 42) ensureMain();
-        ref.page.drawText(ln, { x: mainX, y: ref.y, size: 9.5, font: regular, color: bodyInk });
+        drawText(ref.page, ln, { x: mainX, y: ref.y, size: 9.5, font: regular, color: bodyInk });
         ref.y -= 13;
       }
       ref.y -= 12;
@@ -695,9 +698,9 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         if (!exp.role.trim() && !exp.company.trim()) continue;
         if (ref.y < 60) ensureMain();
         const periodTxt = sanitizeWinAnsi(exp.period.trim());
-        const pw = periodTxt ? regular.widthOfTextAtSize(periodTxt, 8.5) : 0;
+        const pw = periodTxt ? textWidth(regular, periodTxt, 8.5) : 0;
         const maxLeftW = periodTxt ? mainW - pw - 10 : mainW;
-        ref.page.drawText(truncateToWidth(`${exp.role}${exp.company ? ` — ${exp.company}` : ''}`, bold, 10.2, maxLeftW), {
+        drawText(ref.page, truncateToWidth(`${exp.role}${exp.company ? ` — ${exp.company}` : ''}`, bold, 10.2, maxLeftW), {
           x: mainX,
           y: ref.y,
           size: 10.2,
@@ -705,7 +708,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
           color: darkInk,
         });
         if (periodTxt) {
-          ref.page.drawText(periodTxt, {
+          drawText(ref.page, periodTxt, {
             x: mainX + mainW - pw,
             y: ref.y,
             size: 8.5,
@@ -718,8 +721,8 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
           const wrapped = wrapLines(b, regular, 9, mainW - 12);
           for (let i = 0; i < wrapped.length; i++) {
             if (ref.y < 40) ensureMain();
-            if (i === 0) ref.page.drawText('-', { x: mainX + 1, y: ref.y, size: 9, font: bold, color: accent });
-            ref.page.drawText(wrapped[i], { x: mainX + 11, y: ref.y, size: 9, font: regular, color: bodyInk });
+            if (i === 0) drawText(ref.page, '-', { x: mainX + 1, y: ref.y, size: 9, font: bold, color: accent });
+            drawText(ref.page, wrapped[i], { x: mainX + 11, y: ref.y, size: 9, font: regular, color: bodyInk });
             ref.y -= 12.2;
           }
         }
@@ -732,7 +735,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       for (const proj of data.projects) {
         if (!proj.name.trim()) continue;
         if (ref.y < 52) ensureMain();
-        ref.page.drawText(sanitizeWinAnsi(`${proj.name}${proj.tech ? ` · ${proj.tech}` : ''}`), {
+        drawText(ref.page, sanitizeWinAnsi(`${proj.name}${proj.tech ? ` · ${proj.tech}` : ''}`), {
           x: mainX,
           y: ref.y,
           size: 9.8,
@@ -742,7 +745,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         ref.y -= 12.5;
         for (const ln of wrapLines(proj.description, regular, 8.9, mainW)) {
           if (ref.y < 40) ensureMain();
-          ref.page.drawText(ln, { x: mainX, y: ref.y, size: 8.9, font: regular, color: bodyInk });
+          drawText(ref.page, ln, { x: mainX, y: ref.y, size: 8.9, font: regular, color: bodyInk });
           ref.y -= 12;
         }
         ref.y -= 6;
@@ -755,8 +758,8 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         if (!ed.degree.trim() && !ed.school.trim()) continue;
         if (ref.y < 44) ensureMain();
         const yearTxt = sanitizeWinAnsi(ed.year.trim());
-        const yw = yearTxt ? regular.widthOfTextAtSize(yearTxt, 8.5) : 0;
-        ref.page.drawText(truncateToWidth(ed.degree, bold, 9.8, yearTxt ? mainW - yw - 10 : mainW), {
+        const yw = yearTxt ? textWidth(regular, yearTxt, 8.5) : 0;
+        drawText(ref.page, truncateToWidth(ed.degree, bold, 9.8, yearTxt ? mainW - yw - 10 : mainW), {
           x: mainX,
           y: ref.y,
           size: 9.8,
@@ -764,10 +767,10 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
           color: darkInk,
         });
         if (yearTxt) {
-          ref.page.drawText(yearTxt, { x: mainX + mainW - yw, y: ref.y, size: 8.5, font: regular, color: mutedInk });
+          drawText(ref.page, yearTxt, { x: mainX + mainW - yw, y: ref.y, size: 8.5, font: regular, color: mutedInk });
         }
         ref.y -= 12.5;
-        ref.page.drawText(sanitizeWinAnsi(`${ed.school}${ed.details ? ` · ${ed.details}` : ''}`), {
+        drawText(ref.page, sanitizeWinAnsi(`${ed.school}${ed.details ? ` · ${ed.details}` : ''}`), {
           x: mainX,
           y: ref.y,
           size: 9,
@@ -782,7 +785,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       drawRichSection(ref, 'Awards & Recognition', mainX, mainW, 38, ensureMain, 'underline');
       for (const ln of wrapLines(data.awards, regular, 9, mainW)) {
         if (ref.y < 40) ensureMain();
-        ref.page.drawText(ln, { x: mainX, y: ref.y, size: 9, font: regular, color: bodyInk });
+        drawText(ref.page, ln, { x: mainX, y: ref.y, size: 9, font: regular, color: bodyInk });
         ref.y -= 12;
       }
     }
@@ -814,7 +817,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     if (photoImg) {
       ref.page.drawImage(photoImg, { x: margin, y: pageH - bannerH + 17, width: 62, height: 62 });
     }
-    ref.page.drawText(sanitizeWinAnsi(data.fullName || 'Your Name'), {
+    drawText(ref.page, sanitizeWinAnsi(data.fullName || 'Your Name'), {
       x: textX,
       y: pageH - 42,
       size: 24,
@@ -822,7 +825,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       color: rgb(1, 1, 1),
     });
     if (data.headline.trim()) {
-      ref.page.drawText(sanitizeWinAnsi(data.headline), {
+      drawText(ref.page, sanitizeWinAnsi(data.headline), {
         x: textX,
         y: pageH - 61,
         size: 11.5,
@@ -833,7 +836,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     if (contactLine) {
       let cy = pageH - 78;
       for (const ln of wrapLines(contactLine, regular, 8.3, pageW - textX - margin).slice(0, 2)) {
-        ref.page.drawText(ln, {
+        drawText(ref.page, ln, {
           x: textX,
           y: cy,
           size: 8.3,
@@ -850,7 +853,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     if (photoImg) {
       ref.page.drawImage(photoImg, { x: pageW - margin - 58, y: pageH - 84, width: 58, height: 58 });
     }
-    ref.page.drawText(sanitizeWinAnsi(data.fullName || 'Your Name'), {
+    drawText(ref.page, sanitizeWinAnsi(data.fullName || 'Your Name'), {
       x: margin,
       y: ref.y,
       size: 24,
@@ -859,7 +862,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     });
     ref.y -= 19;
     if (data.headline.trim()) {
-      ref.page.drawText(sanitizeWinAnsi(data.headline), {
+      drawText(ref.page, sanitizeWinAnsi(data.headline), {
         x: margin,
         y: ref.y,
         size: 11.5,
@@ -870,26 +873,26 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     }
     if (contactLine) {
       for (const ln of wrapLines(contactLine, regular, 9, textW)) {
-        ref.page.drawText(ln, { x: margin, y: ref.y, size: 9, font: regular, color: mutedInk });
+        drawText(ref.page, ln, { x: margin, y: ref.y, size: 9, font: regular, color: mutedInk });
         ref.y -= 12.5;
       }
     }
     ref.y -= 10;
   } else if (data.templateId === 'minimal-nordic') {
     const nm = sanitizeWinAnsi(data.fullName || 'Your Name');
-    const nmW = bold.widthOfTextAtSize(nm, 22);
-    ref.page.drawText(nm, { x: (pageW - nmW) / 2, y: ref.y, size: 22, font: bold, color: darkInk });
+    const nmW = textWidth(bold, nm, 22);
+    drawText(ref.page, nm, { x: (pageW - nmW) / 2, y: ref.y, size: 22, font: bold, color: darkInk });
     ref.y -= 18;
     if (data.headline.trim()) {
       const hl = sanitizeWinAnsi(data.headline);
-      const hlW = regular.widthOfTextAtSize(hl, 11);
-      ref.page.drawText(hl, { x: (pageW - hlW) / 2, y: ref.y, size: 11, font: regular, color: accent });
+      const hlW = textWidth(regular, hl, 11);
+      drawText(ref.page, hl, { x: (pageW - hlW) / 2, y: ref.y, size: 11, font: regular, color: accent });
       ref.y -= 15;
     }
     if (contactLine) {
       for (const cLine of wrapLines(contactLine, regular, 8.8, contentW).slice(0, 2)) {
-        const cw = regular.widthOfTextAtSize(cLine, 8.8);
-        ref.page.drawText(cLine, { x: Math.max(margin, (pageW - cw) / 2), y: ref.y, size: 8.8, font: regular, color: mutedInk });
+        const cw = textWidth(regular, cLine, 8.8);
+        drawText(ref.page, cLine, { x: Math.max(margin, (pageW - cw) / 2), y: ref.y, size: 8.8, font: regular, color: mutedInk });
         ref.y -= 12.5;
       }
       ref.y -= 2;
@@ -901,7 +904,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     if (photoImg && data.templateId === 'tech-developer') {
       ref.page.drawImage(photoImg, { x: pageW - margin - 54, y: pageH - 86, width: 54, height: 54 });
     }
-    ref.page.drawText(sanitizeWinAnsi(data.fullName || 'Your Name'), {
+    drawText(ref.page, sanitizeWinAnsi(data.fullName || 'Your Name'), {
       x: margin,
       y: ref.y,
       size: 23,
@@ -910,7 +913,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     });
     ref.y -= 19;
     if (data.headline.trim()) {
-      ref.page.drawText(sanitizeWinAnsi(data.headline), {
+      drawText(ref.page, sanitizeWinAnsi(data.headline), {
         x: margin,
         y: ref.y,
         size: 11.5,
@@ -921,7 +924,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     }
     if (contactLine) {
       for (const ln of wrapLines(contactLine, regular, 9, contentW)) {
-        ref.page.drawText(ln, { x: margin, y: ref.y, size: 9, font: regular, color: mutedInk });
+        drawText(ref.page, ln, { x: margin, y: ref.y, size: 9, font: regular, color: mutedInk });
         ref.y -= 12.5;
       }
     }
@@ -940,7 +943,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     drawRichSection(ref, 'Professional Summary', margin, contentW, 44, onNewPage, sectionStyle);
     for (const ln of wrapLines(data.summary, regular, 9.7, contentW)) {
       if (ref.y < 44) onNewPage();
-      ref.page.drawText(ln, { x: margin, y: ref.y, size: 9.7, font: regular, color: bodyInk });
+      drawText(ref.page, ln, { x: margin, y: ref.y, size: 9.7, font: regular, color: bodyInk });
       ref.y -= 13.5;
     }
     ref.y -= 10;
@@ -953,8 +956,8 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       if (ref.y < 58) onNewPage();
       const head = `${exp.role}${exp.company ? ` — ${exp.company}` : ''}${exp.location ? ` (${exp.location})` : ''}`;
       const periodTxt = sanitizeWinAnsi(exp.period.trim());
-      const pw = periodTxt ? regular.widthOfTextAtSize(periodTxt, 9) : 0;
-      ref.page.drawText(truncateToWidth(head, bold, 10.6, periodTxt ? contentW - pw - 10 : contentW), {
+      const pw = periodTxt ? textWidth(regular, periodTxt, 9) : 0;
+      drawText(ref.page, truncateToWidth(head, bold, 10.6, periodTxt ? contentW - pw - 10 : contentW), {
         x: margin,
         y: ref.y,
         size: 10.6,
@@ -962,7 +965,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         color: darkInk,
       });
       if (periodTxt) {
-        ref.page.drawText(periodTxt, {
+        drawText(ref.page, periodTxt, {
           x: pageW - margin - pw,
           y: ref.y,
           size: 9,
@@ -975,8 +978,8 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         const wrapped = wrapLines(b, regular, 9.4, contentW - 14);
         for (let i = 0; i < wrapped.length; i++) {
           if (ref.y < 44) onNewPage();
-          if (i === 0) ref.page.drawText('-', { x: margin + 2, y: ref.y, size: 9.5, font: bold, color: accent });
-          ref.page.drawText(wrapped[i], { x: margin + 13, y: ref.y, size: 9.4, font: regular, color: bodyInk });
+          if (i === 0) drawText(ref.page, '-', { x: margin + 2, y: ref.y, size: 9.5, font: bold, color: accent });
+          drawText(ref.page, wrapped[i], { x: margin + 13, y: ref.y, size: 9.4, font: regular, color: bodyInk });
           ref.y -= 12.8;
         }
       }
@@ -990,8 +993,8 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       if (!proj.name.trim()) continue;
       if (ref.y < 52) onNewPage();
       const linkTxt = proj.link?.trim() ? truncateToWidth(proj.link.trim(), regular, 8.5, contentW * 0.42) : '';
-      const lw = linkTxt ? regular.widthOfTextAtSize(linkTxt, 8.5) : 0;
-      ref.page.drawText(
+      const lw = linkTxt ? textWidth(regular, linkTxt, 8.5) : 0;
+      drawText(ref.page, 
         truncateToWidth(`${proj.name}${proj.tech ? ` · ${proj.tech}` : ''}`, bold, 10.2, linkTxt ? contentW - lw - 10 : contentW),
         {
           x: margin,
@@ -1002,7 +1005,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         }
       );
       if (linkTxt) {
-        ref.page.drawText(linkTxt, {
+        drawText(ref.page, linkTxt, {
           x: pageW - margin - lw,
           y: ref.y,
           size: 8.5,
@@ -1013,7 +1016,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       ref.y -= 13;
       for (const ln of wrapLines(proj.description, regular, 9.3, contentW)) {
         if (ref.y < 42) onNewPage();
-        ref.page.drawText(ln, { x: margin, y: ref.y, size: 9.3, font: regular, color: bodyInk });
+        drawText(ref.page, ln, { x: margin, y: ref.y, size: 9.3, font: regular, color: bodyInk });
         ref.y -= 12.5;
       }
       ref.y -= 6;
@@ -1026,8 +1029,8 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       if (!ed.degree.trim() && !ed.school.trim()) continue;
       if (ref.y < 46) onNewPage();
       const edYear = sanitizeWinAnsi(ed.year.trim());
-      const yw = edYear ? regular.widthOfTextAtSize(edYear, 9) : 0;
-      ref.page.drawText(truncateToWidth(ed.degree, bold, 10.2, edYear ? contentW - yw - 10 : contentW), {
+      const yw = edYear ? textWidth(regular, edYear, 9) : 0;
+      drawText(ref.page, truncateToWidth(ed.degree, bold, 10.2, edYear ? contentW - yw - 10 : contentW), {
         x: margin,
         y: ref.y,
         size: 10.2,
@@ -1035,10 +1038,10 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
         color: darkInk,
       });
       if (edYear) {
-        ref.page.drawText(edYear, { x: pageW - margin - yw, y: ref.y, size: 9, font: regular, color: mutedInk });
+        drawText(ref.page, edYear, { x: pageW - margin - yw, y: ref.y, size: 9, font: regular, color: mutedInk });
       }
       ref.y -= 13;
-      ref.page.drawText(sanitizeWinAnsi(`${ed.school}${ed.details ? ` · ${ed.details}` : ''}`), {
+      drawText(ref.page, sanitizeWinAnsi(`${ed.school}${ed.details ? ` · ${ed.details}` : ''}`), {
         x: margin,
         y: ref.y,
         size: 9.4,
@@ -1054,7 +1057,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     drawRichSection(ref, 'Skills', margin, contentW, 42, onNewPage, sectionStyle);
     for (const ln of wrapLines(data.skills, regular, 9.4, contentW)) {
       if (ref.y < 42) onNewPage();
-      ref.page.drawText(ln, { x: margin, y: ref.y, size: 9.4, font: regular, color: bodyInk });
+      drawText(ref.page, ln, { x: margin, y: ref.y, size: 9.4, font: regular, color: bodyInk });
       ref.y -= 13;
     }
     ref.y -= 8;
@@ -1067,7 +1070,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       const certLine = `${cert.name}${cert.issuer ? ` — ${cert.issuer}` : ''}${cert.year ? ` (${cert.year})` : ''}`;
       for (const ln of wrapLines(certLine, regular, 9.3, contentW)) {
         if (ref.y < 42) onNewPage();
-        ref.page.drawText(ln, { x: margin, y: ref.y, size: 9.3, font: regular, color: bodyInk });
+        drawText(ref.page, ln, { x: margin, y: ref.y, size: 9.3, font: regular, color: bodyInk });
         ref.y -= 13;
       }
     }
@@ -1082,7 +1085,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
       .join('  ·  ');
     for (const ln of wrapLines(line, regular, 9.3, contentW)) {
       if (ref.y < 42) onNewPage();
-      ref.page.drawText(ln, { x: margin, y: ref.y, size: 9.3, font: regular, color: bodyInk });
+      drawText(ref.page, ln, { x: margin, y: ref.y, size: 9.3, font: regular, color: bodyInk });
       ref.y -= 13;
     }
     ref.y -= 6;
@@ -1092,7 +1095,7 @@ export async function buildTemplateResumePdf(data: ExtendedResumeData): Promise<
     drawRichSection(ref, 'Awards & Recognition', margin, contentW, 40, onNewPage, sectionStyle);
     for (const ln of wrapLines(data.awards, regular, 9.3, contentW)) {
       if (ref.y < 42) onNewPage();
-      ref.page.drawText(ln, { x: margin, y: ref.y, size: 9.3, font: regular, color: bodyInk });
+      drawText(ref.page, ln, { x: margin, y: ref.y, size: 9.3, font: regular, color: bodyInk });
       ref.y -= 13;
     }
   }

@@ -245,7 +245,7 @@ export function DiagnosticsPage() {
             label: 'Ghostscript PDF Compression',
             scope: 'Backend',
             status: blob.size > 100 ? 'pass' : 'fail',
-            detail: `Compressed via ${liveCaps.ghostscript.binary} (${job.inputBytes} B → ${job.outputBytes} B) and cleaned up.`,
+            detail: `Compressed via Ghostscript (${job.inputBytes} B → ${job.outputBytes} B) and cleaned up.`,
           });
         } catch (err) {
           push({
@@ -272,7 +272,7 @@ export function DiagnosticsPage() {
         scope: 'Backend',
         status: liveCaps.libreoffice.available ? 'pass' : 'warn',
         detail: liveCaps.libreoffice.available
-          ? `Ready via ${liveCaps.libreoffice.binary} (${liveCaps.libreoffice.version}).`
+          ? `Ready (${liveCaps.libreoffice.version}).`
           : 'Unconfigured on this host — soffice binary not installed. Backend safely returns HTTP 503.',
       });
 
@@ -282,7 +282,7 @@ export function DiagnosticsPage() {
         scope: 'Backend',
         status: liveCaps.qpdf.available ? 'pass' : 'warn',
         detail: liveCaps.qpdf.available
-          ? `Ready via ${liveCaps.qpdf.binary} (${liveCaps.qpdf.version}).`
+          ? `Ready (${liveCaps.qpdf.version}).`
           : 'Unconfigured on this host — qpdf binary not installed. Backend safely returns HTTP 503.',
       });
 
@@ -292,7 +292,7 @@ export function DiagnosticsPage() {
         scope: 'Backend',
         status: liveCaps.ocrmypdf.available ? 'pass' : 'warn',
         detail: liveCaps.ocrmypdf.available
-          ? `Ready via ${liveCaps.ocrmypdf.binary} (${liveCaps.ocrmypdf.version}).`
+          ? `Ready (${liveCaps.ocrmypdf.version}).`
           : 'Unconfigured on this host — ocrmypdf / tesseract not installed. Backend safely returns HTTP 503.',
       });
 
@@ -419,8 +419,8 @@ export function DiagnosticsPage() {
                 <td className="py-3.5 px-5 text-xs text-ink-muted">{caps?.ghostscript.license || 'AGPL-3.0 (review commercial use)'}</td>
                 <td className="py-3.5 px-5 text-ink-muted text-[13px]">
                   {caps?.ghostscript.available
-                    ? `${caps.ghostscript.binary} · ${caps.ghostscript.version}`
-                    : caps?.ghostscript.installHint || 'Checking...'}
+                    ? `${caps.ghostscript.version}`
+                    : caps ? 'Not available on this server' : 'Checking...'}
                 </td>
               </tr>
               <tr>
@@ -429,8 +429,8 @@ export function DiagnosticsPage() {
                 <td className="py-3.5 px-5 text-xs text-ink-muted">{caps?.libreoffice.license || 'MPL-2.0'}</td>
                 <td className="py-3.5 px-5 text-ink-muted text-[13px]">
                   {caps?.libreoffice.available
-                    ? `${caps.libreoffice.binary} · ${caps.libreoffice.version}`
-                    : caps?.libreoffice.installHint || 'Checking...'}
+                    ? `${caps.libreoffice.version}`
+                    : caps ? 'Not available on this server' : 'Checking...'}
                 </td>
               </tr>
               <tr>
@@ -439,8 +439,8 @@ export function DiagnosticsPage() {
                 <td className="py-3.5 px-5 text-xs text-ink-muted">{caps?.qpdf?.license || 'Apache-2.0'}</td>
                 <td className="py-3.5 px-5 text-ink-muted text-[13px]">
                   {caps?.qpdf?.available
-                    ? `${caps.qpdf.binary} · ${caps.qpdf.version}`
-                    : caps?.qpdf?.installHint || 'Checking...'}
+                    ? `${caps.qpdf.version}`
+                    : caps ? 'Not available on this server' : 'Checking...'}
                 </td>
               </tr>
               <tr>
@@ -449,8 +449,8 @@ export function DiagnosticsPage() {
                 <td className="py-3.5 px-5 text-xs text-ink-muted">{caps?.ocrmypdf?.license || 'MPL-2.0'}</td>
                 <td className="py-3.5 px-5 text-ink-muted text-[13px]">
                   {caps?.ocrmypdf?.available
-                    ? `${caps.ocrmypdf.binary} · ${caps.ocrmypdf.version}`
-                    : caps?.ocrmypdf?.installHint || 'Checking...'}
+                    ? `${caps.ocrmypdf.version}`
+                    : caps ? 'Not available on this server' : 'Checking...'}
                 </td>
               </tr>
               <tr>
@@ -459,8 +459,8 @@ export function DiagnosticsPage() {
                 <td className="py-3.5 px-5 text-xs text-ink-muted">{caps?.tesseract?.license || 'Apache-2.0'}</td>
                 <td className="py-3.5 px-5 text-ink-muted text-[13px]">
                   {caps?.tesseract?.available
-                    ? `${caps.tesseract.binary} · ${caps.tesseract.version}`
-                    : caps?.tesseract?.installHint || 'Checking...'}
+                    ? `${caps.tesseract.version}`
+                    : caps ? 'Not available on this server' : 'Checking...'}
                 </td>
               </tr>
               <tr>
@@ -469,7 +469,7 @@ export function DiagnosticsPage() {
                 <td className="py-3.5 px-5 text-xs text-ink-muted">{caps?.pdftoppm.license || 'GPL-2.0+'}</td>
                 <td className="py-3.5 px-5 text-ink-muted text-[13px]">
                   {caps?.pdftoppm.available
-                    ? `${caps.pdftoppm.binary} · ${caps.pdftoppm.version}`
+                    ? `${caps.pdftoppm.version}`
                     : 'Optional — browser PDF-to-Images uses pdfjs-dist locally.'}
                 </td>
               </tr>

@@ -2,6 +2,7 @@ import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import { Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx';
 import * as XLSX from 'xlsx';
 import { sanitizeWinAnsi } from './files';
+import { drawText, graphemes, prepareText, textWidth } from './pdfText';
 import { parsePageRanges } from './pdfEngine';
 
 export async function cropPdf(
@@ -76,13 +77,13 @@ export async function addPageNumbersPdf(
       options.format === 'page-of-total'
         ? `Page ${num} of ${safeStartAt + count - 1}`
         : String(num);
-    const textWidth = font.widthOfTextAtSize(label, safeFontSize);
+    const labelWidth = textWidth(font, label, safeFontSize);
 
-    let x = (width - textWidth) / 2;
-    if (options.position.endsWith('right')) x = width - textWidth - 32;
+    let x = (width - labelWidth) / 2;
+    if (options.position.endsWith('right')) x = width - labelWidth - 32;
     const y = options.position.startsWith('top') ? height - 28 : 20;
 
-    page.drawText(label, {
+    drawText(page, label, {
       x: Math.max(12, x),
       y,
       size: safeFontSize,
@@ -107,6 +108,7 @@ export async function addWatermarkPdf(
   const safeText = sanitizeWinAnsi(options.text).trim();
   if (!safeText) throw new Error('Enter watermark text using standard characters.');
   const doc = await PDFDocument.load(sourceBytes);
+  await prepareText(doc, safeText);
   const font = await doc.embedFont(StandardFonts.HelveticaBold);
 
   const cleanHex = options.colorHex.replace('#', '');
@@ -116,14 +118,14 @@ export async function addWatermarkPdf(
 
   for (const page of doc.getPages()) {
     const { width, height } = page.getSize();
-    const textW = font.widthOfTextAtSize(safeText, options.fontSize);
+    const textW = textWidth(font, safeText, options.fontSize);
     const rad = (options.angle * Math.PI) / 180;
     const cx = width / 2;
     const cy = height / 2;
     const capHalf = options.fontSize * 0.35;
     const x = cx - (textW / 2) * Math.cos(rad) + capHalf * Math.sin(rad);
     const y = cy - (textW / 2) * Math.sin(rad) - capHalf * Math.cos(rad);
-    page.drawText(safeText, {
+    drawText(page, safeText, {
       x,
       y,
       size: options.fontSize,
@@ -285,6 +287,7 @@ export async function textToPdf(title: string, bodyText: string): Promise<Uint8A
   const doc = await PDFDocument.create();
   doc.setTitle(title || 'AmchiWord Export');
   doc.setProducer('AmchiWord / AmchiPDF');
+  await prepareText(doc, title + bodyText);
 
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -297,12 +300,12 @@ export async function textToPdf(title: string, bodyText: string): Promise<Uint8A
   let y = pageH - margin;
 
   const breakOversizedToken = (token: string, targetFont: typeof font, size: number): string[] => {
-    if (targetFont.widthOfTextAtSize(token, size) <= maxWidth) return [token];
+    if (textWidth(targetFont, token, size) <= maxWidth) return [token];
     const parts: string[] = [];
     let chunk = '';
-    for (const ch of token) {
+    for (const ch of graphemes(token)) {
       const next = chunk + ch;
-      if (chunk && targetFont.widthOfTextAtSize(next, size) > maxWidth) {
+      if (chunk && textWidth(targetFont, next, size) > maxWidth) {
         parts.push(chunk);
         chunk = ch;
       } else {
@@ -320,7 +323,7 @@ export async function textToPdf(title: string, bodyText: string): Promise<Uint8A
     let current = words[0];
     for (let i = 1; i < words.length; i += 1) {
       const candidate = `${current} ${words[i]}`;
-      if (targetFont.widthOfTextAtSize(candidate, size) > maxWidth) {
+      if (textWidth(targetFont, candidate, size) > maxWidth) {
         lines.push(current);
         current = words[i];
       } else {
@@ -339,7 +342,7 @@ export async function textToPdf(title: string, bodyText: string): Promise<Uint8A
         page = doc.addPage([pageW, pageH]);
         y = pageH - margin;
       }
-      page.drawText(titleLine, { x: margin, y, size: 18, font: bold, color: rgb(0.08, 0.08, 0.07) });
+      drawText(page, titleLine, { x: margin, y, size: 18, font: bold, color: rgb(0.08, 0.08, 0.07) });
       y -= 24;
     }
     y -= 6;
@@ -358,7 +361,7 @@ export async function textToPdf(title: string, bodyText: string): Promise<Uint8A
         page = doc.addPage([pageW, pageH]);
         y = pageH - margin;
       }
-      page.drawText(wLine, { x: margin, y, size: 11, font, color: rgb(0.12, 0.12, 0.11) });
+      drawText(page, wLine, { x: margin, y, size: 11, font, color: rgb(0.12, 0.12, 0.11) });
       y -= 16;
     }
     y -= 2;

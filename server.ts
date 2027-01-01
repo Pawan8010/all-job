@@ -100,7 +100,7 @@ const passwordSchema = z.object({
 });
 
 const ocrSchema = z.object({
-  lang: z.string().regex(/^[a-z]{3}(\+[a-z]{3})?$/).default('eng'),
+  lang: z.string().regex(/^(eng|hin|mar)(\+(eng|hin|mar)){0,2}$/).default('eng'),
 });
 
 const analyticsEventSchema = z.object({
@@ -388,7 +388,8 @@ export function createApp() {
     try {
       res.setHeader('Cache-Control', req.query.refresh === '1' ? 'no-store' : 'public, max-age=60');
       const capabilities = await probeCapabilities(req.query.refresh === '1');
-      res.json(capabilities);
+      // Public endpoint: keep install commands and server paths out of it.
+      res.json(JSON.parse(JSON.stringify(capabilities, (key, value) => (key === 'installHint' || key === 'binary' ? undefined : value))));
     } catch (err) {
       next(err);
     }
@@ -669,8 +670,9 @@ export function createApp() {
         return res.status(415).json({ error: 'This file format is unsupported.', code: 'INVALID_MAGIC' });
       }
       const parsed = ocrSchema.safeParse(req.body || {});
+      if (!parsed.success) return res.status(400).json({ error: 'Choose English, Hindi or Marathi for text recognition.', code: 'INVALID_OPTIONS' });
       const outputBuffer = await runWithConcurrencyLimit(() =>
-        ocrPdfWithOcrmypdf(req.file!.buffer, parsed.success ? parsed.data.lang : 'eng')
+        ocrPdfWithOcrmypdf(req.file!.buffer, parsed.data.lang)
       );
       const outputFilename = sanitizeDownloadFilename(
         `${path.basename(req.file.originalname || 'document').replace(/\.pdf$/i, '')}-ocr`,

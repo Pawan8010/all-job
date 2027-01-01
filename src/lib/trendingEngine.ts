@@ -1,5 +1,6 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 import { sanitizeWinAnsi } from './files';
+import { drawText, graphemes, prepareText, textWidth } from './pdfText';
 import { renderPdfPageToCanvas } from './pdfEngine';
 
 export { sanitizeWinAnsi };
@@ -240,7 +241,7 @@ interface StructuredBlock {
 
 function wrapTextLines(
   text: string,
-  font: { widthOfTextAtSize: (t: string, s: number) => number },
+  font: PDFFont,
   size: number,
   maxWidth: number
 ): string[] {
@@ -249,12 +250,12 @@ function wrapTextLines(
   if (rawWords.length === 0) return [''];
 
   const breakOversized = (word: string): string[] => {
-    if (font.widthOfTextAtSize(word, size) <= maxWidth) return [word];
+    if (textWidth(font, word, size) <= maxWidth) return [word];
     const parts: string[] = [];
     let chunk = '';
-    for (const ch of word) {
+    for (const ch of graphemes(word)) {
       const next = chunk + ch;
-      if (chunk && font.widthOfTextAtSize(next, size) > maxWidth) {
+      if (chunk && textWidth(font, next, size) > maxWidth) {
         parts.push(chunk);
         chunk = ch;
       } else {
@@ -270,7 +271,7 @@ function wrapTextLines(
   let current = words[0];
   for (let i = 1; i < words.length; i++) {
     const candidate = `${current} ${words[i]}`;
-    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+    if (textWidth(font, candidate, size) <= maxWidth) {
       current = candidate;
     } else {
       out.push(current);
@@ -295,6 +296,7 @@ async function renderBlocksToPdf(
   pdf.setCreator('AmchiPDF');
   pdf.setProducer('AmchiPDF');
 
+  await prepareText(pdf, blocks);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const italic = await pdf.embedFont(StandardFonts.HelveticaOblique);
@@ -351,7 +353,7 @@ async function renderBlocksToPdf(
         });
         let cy = y - 16;
         for (const ln of chunk) {
-          page.drawText(ln, {
+          drawText(page, ln, {
             x: margin + 10,
             y: cy,
             size: 9.2,
@@ -408,7 +410,7 @@ async function renderBlocksToPdf(
     for (let li = 0; li < wrapped.length; li++) {
       ensureSpace(lineH + 4);
       if (block.kind === 'li' && li === 0) {
-        page.drawText('•', {
+        drawText(page, '•', {
           x: margin + 5,
           y: y - size,
           size,
@@ -424,7 +426,7 @@ async function renderBlocksToPdf(
           color: rgb(0.76, 0.22, 0.14),
         });
       }
-      page.drawText(wrapped[li], {
+      drawText(page, wrapped[li], {
         x: margin + indent,
         y: y - size,
         size,
@@ -441,8 +443,8 @@ async function renderBlocksToPdf(
   for (let i = 0; i < totalPages; i++) {
     const pg = pdf.getPage(i);
     const label = `${i + 1} / ${totalPages}`;
-    const w = regular.widthOfTextAtSize(label, 8.5);
-    pg.drawText(label, {
+    const w = textWidth(regular, label, 8.5);
+    drawText(pg, label, {
       x: (pageW - w) / 2,
       y: Math.max(16, margin * 0.48),
       size: 8.5,
@@ -647,6 +649,7 @@ export async function generateQrPdfBytes(
   pdf.setTitle(sanitizeWinAnsi(options?.caption || 'AmchiPDF QR Code'));
   pdf.setCreator('AmchiPDF');
 
+  await prepareText(pdf, [options?.caption, options?.subtext]);
   const page = pdf.addPage([pageW, pageH]);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -660,11 +663,11 @@ export async function generateQrPdfBytes(
     const cap = sanitizeWinAnsi(options.caption.trim());
     const maxCapW = pageW - 80;
     let capSize = 22;
-    while (capSize > 11 && bold.widthOfTextAtSize(cap, capSize) > maxCapW) {
+    while (capSize > 11 && textWidth(bold, cap, capSize) > maxCapW) {
       capSize -= 1;
     }
-    const cw = bold.widthOfTextAtSize(cap, capSize);
-    page.drawText(cap, {
+    const cw = textWidth(bold, cap, capSize);
+    drawText(page, cap, {
       x: Math.max(40, (pageW - cw) / 2),
       y: qrY + qrSize + 44,
       size: capSize,
@@ -686,8 +689,8 @@ export async function generateQrPdfBytes(
 
   if (options?.subtext?.trim()) {
     const sub = sanitizeWinAnsi(options.subtext.trim()).slice(0, 90);
-    const sw = regular.widthOfTextAtSize(sub, 11);
-    page.drawText(sub, {
+    const sw = textWidth(regular, sub, 11);
+    drawText(page, sub, {
       x: Math.max(40, (pageW - sw) / 2),
       y: qrY - 46,
       size: 11,
