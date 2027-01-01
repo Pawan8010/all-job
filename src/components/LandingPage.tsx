@@ -135,6 +135,7 @@ const FILTER_CATEGORIES: FilterCategory[] = [
     toolIds: [
       'compress-image-to-kb',
       'image-resizer',
+      'bulk-image-resizer',
       'image-compressor',
       'passport-photo-maker',
       'crop-image',
@@ -225,6 +226,7 @@ const ALL_PRIORITY_ORDER: string[] = [
   'invoice-generator',
   'compress-image-to-kb',
   'image-resizer',
+  'bulk-image-resizer',
   'image-compressor',
   'passport-photo-maker',
   'crop-image',

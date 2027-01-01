@@ -98,7 +98,7 @@ export function getToolWorkflowGroup(tool: ToolDefinition): Exclude<WorkflowFilt
   if (['merge-pdf', 'split-pdf', 'organize-pdf', 'rotate-pdf', 'crop-pdf', 'extract-pages', 'remove-pages', 'flatten-pdf'].includes(id)) {
     return 'organize';
   }
-  if (['compress-pdf', 'grayscale-pdf', 'image-compressor', 'compress-image-to-kb', 'image-resizer'].includes(id)) {
+  if (['compress-pdf', 'grayscale-pdf', 'image-compressor', 'compress-image-to-kb', 'image-resizer', 'bulk-image-resizer'].includes(id)) {
     return 'optimize';
   }
   if (['edit-pdf', 'word-editor', 'page-numbers', 'watermark-pdf', 'sign-pdf', 'spreadsheet-viewer', 'slide-preview', 'qr-code-generator', 'invoice-generator', 'resume-builder', 'word-counter', 'crop-image', 'rotate-flip-image', 'watermark-image', 'passport-photo-maker'].includes(id)) {

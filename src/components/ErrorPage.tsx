@@ -74,7 +74,7 @@ const ALIAS_HINTS: Record<string, string[]> = {
   bill: ['invoice-generator'],
   invoice: ['invoice-generator'],
   kb: ['compress-image-to-kb', 'image-compressor'],
-  resize: ['image-resizer', 'compress-image-to-kb'],
+  resize: ['image-resizer', 'bulk-image-resizer', 'compress-image-to-kb'],
   photo: ['passport-photo-maker', 'image-resizer', 'crop-image'],
   passport: ['passport-photo-maker'],
   img: ['image-resizer', 'compress-image-to-kb', 'image-compressor'],

@@ -41,6 +41,9 @@ const OfficeSuiteTools = lazy(() =>
 const ImageSuiteTools = lazy(() =>
   import('./components/tools/ImageSuiteTools').then((m) => ({ default: m.ImageSuiteTools }))
 );
+const BulkImageResizer = lazy(() =>
+  import('./components/tools/BulkImageResizer').then((m) => ({ default: m.BulkImageResizer }))
+);
 const TrendingTools = lazy(() =>
   import('./components/tools/TrendingTools').then((m) => ({ default: m.TrendingTools }))
 );
@@ -590,6 +593,9 @@ function AppShell({
             }
           />
         );
+        break;
+      case '/bulk-image-resizer':
+        content = <BulkImageResizer />;
         break;
       case '/compress-image-to-kb':
       case '/image-compressor':

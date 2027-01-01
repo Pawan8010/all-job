@@ -174,6 +174,7 @@ export function resolveBrandForPath(rawPath: string): { brand: AmchiBrandId; lab
     path === '/image-tools' ||
     path.startsWith('/image-') ||
     path === '/compress-image-to-kb' ||
+    path === '/bulk-image-resizer' ||
     path === '/crop-image' ||
     path === '/rotate-flip-image' ||
     path === '/watermark-image' ||

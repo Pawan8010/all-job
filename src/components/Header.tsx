@@ -78,6 +78,7 @@ const POPULAR_SHORTCUTS: NavToolItem[] = [
   { id: 'pdf-metadata', path: '/pdf-metadata', label: 'Metadata Editor', product: 'pdf' },
   { id: 'compress-image-to-kb', path: '/compress-image-to-kb', label: 'Compress Image to KB', product: 'image' },
   { id: 'image-resizer', path: '/image-resizer', label: 'Image Resizer', product: 'image' },
+  { id: 'bulk-image-resizer', path: '/bulk-image-resizer', label: 'Bulk Image Resizer', product: 'image' },
   { id: 'passport-photo-maker', path: '/passport-photo-maker', label: 'Passport Photo Maker', product: 'image' },
   { id: 'crop-image', path: '/crop-image', label: 'Crop Image', product: 'image' },
 ];

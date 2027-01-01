@@ -415,6 +415,17 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     keywords: ['dimensions', 'scale', 'resize', 'kb', 'cm', 'mm', 'dpi', 'passport', 'image'],
   },
   {
+    id: 'bulk-image-resizer',
+    slug: '/bulk-image-resizer',
+    title: 'Bulk Image Resizer',
+    description: 'Resize up to 50 images at once by percent, pixels, cm or inches, and save as JPG, PNG, GIF or WebP.',
+    product: 'image',
+    category: 'image',
+    execution: 'device',
+    popular: true,
+    keywords: ['bulk', 'batch', 'multiple', 'resize', 'reduce', 'gif', 'bmp', 'dpi', 'inches', 'image'],
+  },
+  {
     id: 'crop-image',
     slug: '/crop-image',
     title: 'Crop Image',

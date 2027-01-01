@@ -189,6 +189,7 @@ const PUBLIC_SITEMAP_PATHS = [
   '/compress-image-to-kb',
   '/image-compressor',
   '/image-resizer',
+  '/bulk-image-resizer',
   '/crop-image',
   '/rotate-flip-image',
   '/watermark-image',

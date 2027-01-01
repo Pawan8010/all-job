@@ -639,8 +639,8 @@ export function ImageSuiteTools({
 
       {/* Upload Dropzone with Sample Photo Support */}
       <FileDropzone
-        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-        label={file ? `Replace "${file.name}"` : 'Select or drop an image (JPG, PNG, or WebP)'}
+        accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.webp,.gif,.bmp"
+        label={file ? `Replace "${file.name}"` : 'Select or drop an image (JPG, PNG, WebP, GIF, or BMP)'}
         hint={
           file
             ? `${origW} × ${origH} px · ${formatBytes(file.size)} · Runs 100% locally in your browser`
