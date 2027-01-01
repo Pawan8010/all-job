@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { isAdTestHost } from '../config/adsConfig';
 import { fetchPublicConfig, type PublicSiteConfig } from '../lib/api';
 
 export type ConsentChoice = 'unset' | 'granted' | 'non_personalized';
@@ -8,6 +9,7 @@ interface AdContextValue {
   consent: ConsentChoice;
   setConsent: (choice: 'granted' | 'non_personalized') => void;
   scriptLoaded: boolean;
+  adTest: boolean;
 }
 
 const CONSENT_STORAGE_KEY = 'amchipdf_ad_consent_v1';
@@ -27,6 +29,7 @@ const AdContext = createContext<AdContextValue>({
   consent: 'unset',
   setConsent: () => {},
   scriptLoaded: false,
+  adTest: true,
 });
 
 declare global {
@@ -38,9 +41,11 @@ declare global {
 export function AdProvider({
   children,
   serverConfig,
+  siteDomain,
 }: {
   children: ReactNode;
   serverConfig?: PublicSiteConfig['ads'];
+  siteDomain?: string;
 }) {
   const [config, setConfig] = useState<PublicSiteConfig['ads']>(serverConfig || DEFAULT_AD_CONFIG);
   const [consent, setConsentState] = useState<ConsentChoice>(() => {
@@ -102,8 +107,10 @@ export function AdProvider({
     document.head.appendChild(script);
   }, [config.clientId, config.enabled, consent, scriptLoaded]);
 
+  const adTest = isAdTestHost(window.location.hostname, siteDomain);
+
   return (
-    <AdContext.Provider value={{ config, consent, setConsent, scriptLoaded }}>
+    <AdContext.Provider value={{ config, consent, setConsent, scriptLoaded, adTest }}>
       {children}
     </AdContext.Provider>
   );

@@ -56,7 +56,7 @@ export function AdBanner({
     pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
   const excluded = isAdExcludedPath(currentPath);
 
-  const { config: runtimeConfig, consent } = useAdContext();
+  const { config: runtimeConfig, consent, adTest } = useAdContext();
   const runtimeSlot =
     slotName === 'HOME_BANNER'
       ? runtimeConfig.slotHome
@@ -148,6 +148,7 @@ export function AdBanner({
           className="adsbygoogle block w-full text-center"
           data-ad-client={clientId}
           data-ad-slot={slotId}
+          data-adtest={adTest ? 'on' : undefined}
           data-ad-format={meta.adFormat}
           data-full-width-responsive="true"
         />

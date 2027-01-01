@@ -731,6 +731,8 @@ function AppShell({
           </div>
         )}
         {content}
+        {showToolAds && tool && <ToolContentSection tool={tool} />}
+        {/* Kept below the help text so it is never next to convert or download buttons */}
         {showToolAds && (
           <div className="max-w-[1040px] mx-auto px-4 sm:px-6 mt-4">
             <AdBanner
@@ -741,13 +743,12 @@ function AppShell({
             />
           </div>
         )}
-        {showToolAds && tool && <ToolContentSection tool={tool} />}
       </>
     );
   };
 
   return (
-    <AdProvider serverConfig={pubConfig?.ads}>
+    <AdProvider serverConfig={pubConfig?.ads} siteDomain={pubConfig?.branding?.domain}>
       <div className="min-h-screen flex flex-col bg-canvas text-ink">
         <Header
           currentPath={pathname}

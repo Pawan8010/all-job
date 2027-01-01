@@ -10,7 +10,7 @@ import {
   unlockPdfWithQpdf,
 } from '../server/converters.ts';
 import { inspectZipSafety } from '../server/security.ts';
-import { AD_SLOTS, canShowAd } from '../src/config/adsConfig.ts';
+import { AD_SLOTS, canShowAd, isAdTestHost } from '../src/config/adsConfig.ts';
 import { createSamplePdf } from '../src/lib/pdfEngine.ts';
 
 describe('admin setup in production', () => {
@@ -71,6 +71,15 @@ describe('ads', () => {
     expect(canShowAd({ ...ok, slotId: '' })).toBe(false);
     expect(canShowAd({ ...ok, slotId: 'XXXXXXXXXX' })).toBe(false);
     expect(canShowAd({ ...ok, pathname: '/edit-pdf' })).toBe(false);
+  });
+
+  it('uses AdSense test mode everywhere except the live domain', () => {
+    const live = 'amchi.novesta.online';
+    expect(isAdTestHost(live, live)).toBe(false);
+    expect(isAdTestHost(`www.${live}`, live)).toBe(false);
+    expect(isAdTestHost('localhost', live)).toBe(true);
+    expect(isAdTestHost(`staging.${live}`, live)).toBe(true);
+    expect(isAdTestHost(live, undefined)).toBe(true);
   });
 
   it('has no placeholder slots, and index.html never loads the ad script itself', () => {

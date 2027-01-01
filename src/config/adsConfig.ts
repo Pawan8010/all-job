@@ -56,6 +56,13 @@ export function isAdExcludedPath(pathname: string): boolean {
   );
 }
 
+/** Ads must run in AdSense test mode everywhere except the live domain. */
+export function isAdTestHost(hostname: string, siteDomain: string | undefined): boolean {
+  const live = (siteDomain || '').trim().toLowerCase();
+  const host = hostname.toLowerCase();
+  return !live || (host !== live && host !== `www.${live}`);
+}
+
 /** The single rule for showing a real ad; AdBanner and AdSlot both use it. */
 export function canShowAd(input: {
   enabled: boolean;

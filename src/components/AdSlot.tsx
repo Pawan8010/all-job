@@ -18,7 +18,7 @@ interface AdSlotProps {
  * - Reserves layout height to prevent CLS and never overlaps controls.
  */
 export function AdSlot({ placement, pathname, format }: AdSlotProps) {
-  const { config, consent } = useAdContext();
+  const { config, consent, adTest } = useAdContext();
   const pushedKeyRef = useRef<string | null>(null);
 
   const slotId =
@@ -81,6 +81,7 @@ export function AdSlot({ placement, pathname, format }: AdSlotProps) {
           className="adsbygoogle block w-full text-center"
           data-ad-client={config.clientId}
           data-ad-slot={slotId}
+          data-adtest={adTest ? 'on' : undefined}
           data-ad-layout={resolvedFormat === 'in-article' ? 'in-article' : undefined}
           data-ad-format={resolvedFormat === 'in-article' ? 'fluid' : resolvedFormat}
           data-full-width-responsive="true"
