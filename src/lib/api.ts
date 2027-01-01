@@ -27,20 +27,15 @@ export interface PublicSiteConfig {
 export class ApiRequestError extends Error {
   public readonly status: number;
   public readonly code: string;
-  public readonly dependency?: string;
-  public readonly installHint?: string;
 
   constructor(
     message: string,
     status: number,
-    code = 'REQUEST_FAILED',
-    extra?: { dependency?: string; installHint?: string }
+    code = 'REQUEST_FAILED'
   ) {
     super(message);
     this.status = status;
     this.code = code;
-    this.dependency = extra?.dependency;
-    this.installHint = extra?.installHint;
   }
 }
 
@@ -50,8 +45,7 @@ async function parseErrorResponse(res: Response): Promise<ApiRequestError> {
     return new ApiRequestError(
       data?.error || `Request failed (${res.status})`,
       res.status,
-      data?.code || 'REQUEST_FAILED',
-      { dependency: data?.dependency, installHint: data?.installHint }
+      data?.code || 'REQUEST_FAILED'
     );
   } catch {
     return new ApiRequestError(`Request failed (${res.status})`, res.status);

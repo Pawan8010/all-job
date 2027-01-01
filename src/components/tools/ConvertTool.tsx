@@ -23,7 +23,7 @@ export function ConvertTool({
   const [caps, setCaps] = useState<ServerCapabilities | null>(null);
   const [quality, setQuality] = useState<'screen' | 'ebook' | 'printer'>('ebook');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ message: string; installHint?: string } | null>(null);
+  const [error, setError] = useState<{ message: string } | null>(null);
   const [job, setJob] = useState<ConversionJobResult | null>(null);
   const [deleted, setDeleted] = useState(false);
 
@@ -56,7 +56,7 @@ export function ConvertTool({
       setJob(result);
     } catch (err) {
       if (err instanceof ApiRequestError) {
-        setError({ message: err.message, installHint: err.installHint });
+        setError({ message: err.message });
       } else {
         setError({ message: err instanceof Error ? err.message : 'DOCX export failed.' });
       }
@@ -73,7 +73,7 @@ export function ConvertTool({
       setJob(result);
     } catch (err) {
       if (err instanceof ApiRequestError) {
-        setError({ message: err.message, installHint: err.installHint });
+        setError({ message: err.message });
       } else {
         setError({ message: err instanceof Error ? err.message : 'Compression failed.' });
       }
@@ -90,7 +90,7 @@ export function ConvertTool({
       setJob(result);
     } catch (err) {
       if (err instanceof ApiRequestError) {
-        setError({ message: err.message, installHint: err.installHint });
+        setError({ message: err.message });
       } else {
         setError({ message: err instanceof Error ? err.message : 'Office conversion failed.' });
       }
@@ -307,11 +307,6 @@ export function ConvertTool({
           className="mt-5 p-4 rounded-xl bg-bad/10 border border-bad/30 text-sm text-bad-text"
         >
           <p className="font-semibold">{error.message}</p>
-          {error.installHint && (
-            <pre className="mt-2 p-2.5 rounded bg-[#141413] text-[#f7f7f5] font-mono text-xs overflow-x-auto">
-              {error.installHint}
-            </pre>
-          )}
         </div>
       )}
 

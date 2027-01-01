@@ -49,7 +49,7 @@ export function QuickPdfTools({
   const [fileName, setFileName] = useState('');
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
   const [pageCount, setPageCount] = useState(0);
-  const [error, setError] = useState<{ message: string; installHint?: string } | null>(null);
+  const [error, setError] = useState<{ message: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Tool options
@@ -178,7 +178,7 @@ export function QuickPdfTools({
       }
     } catch (err) {
       if (err instanceof ApiRequestError) {
-        setError({ message: err.message, installHint: err.installHint });
+        setError({ message: err.message });
       } else {
         setError({ message: err instanceof Error ? err.message : 'Operation failed.' });
       }
@@ -461,11 +461,6 @@ export function QuickPdfTools({
       {error && (
         <div role="alert" className="mt-5 p-4 rounded-xl bg-[#fef3f2] border border-[#fecdca] text-sm text-[#b42318]">
           <p className="font-semibold">{error.message}</p>
-          {error.installHint && (
-            <pre className="mt-2 p-2.5 rounded-lg bg-[#141413] text-[#f7f7f5] font-mono text-xs overflow-x-auto">
-              {error.installHint}
-            </pre>
-          )}
         </div>
       )}
 

@@ -1,6 +1,8 @@
 import fs from 'node:fs';
+import type { AddressInfo } from 'node:net';
 import JSZip from 'jszip';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from '../server.ts';
 import { assertAdminConfigured, claimFirstRunAdmin } from '../server/auth.ts';
 import {
   DependencyMissingError,
@@ -105,5 +107,36 @@ describe('qpdf failures', () => {
     expect(wrong).toBeInstanceOf(InvalidPasswordError);
     expect(String((wrong as Error).stack)).not.toContain(secret);
     expect((await unlockPdfWithQpdf(locked, 'right-password')).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+});
+
+// Needs at least one converter to be missing: skipped in the Docker image, which has them all.
+describe('missing converters', () => {
+  it('tells visitors the tool is unavailable without exposing server install details', async (ctx) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const server = createApp().listen(0, '127.0.0.1');
+    try {
+      await new Promise((resolve) => server.once('listening', resolve));
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      const pdf = new Blob([new Uint8Array(await createSamplePdf('Missing'))], { type: 'application/pdf' });
+      let missing = 0;
+      for (const route of ['compress', 'protect', 'unlock', 'ocr']) {
+        const form = new FormData();
+        form.append('file', pdf, 'a.pdf');
+        form.append('password', 'LongEnough!2026');
+        const res = await fetch(`${base}/api/convert/${route}`, { method: 'POST', body: form });
+        expect(res.status, route).not.toBe(404);
+        if (res.status !== 503) continue;
+        missing += 1;
+        const body = await res.json();
+        expect(Object.keys(body).sort(), route).toEqual(['code', 'error']);
+        expect(body.error, route).toMatch(/temporarily unavailable/);
+      }
+      if (missing === 0) return ctx.skip();
+      expect(log.mock.calls.flat().join(' ')).toContain('apt-get');
+    } finally {
+      log.mockRestore();
+      server.close();
+    }
   });
 });

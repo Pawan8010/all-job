@@ -179,7 +179,7 @@ export async function compressPdfWithGhostscript(
   if (!caps.ghostscript.available || !caps.ghostscript.binary) {
     throw new DependencyMissingError(
       'ghostscript',
-      'Ghostscript is not installed on this server.',
+      'PDF compression is temporarily unavailable. Please try again later.',
       caps.ghostscript.installHint
     );
   }
@@ -486,7 +486,7 @@ export async function convertOfficeToPdf(
   if (!caps.libreoffice.available || !caps.libreoffice.binary) {
     throw new DependencyMissingError(
       'libreoffice',
-      'LibreOffice (soffice) is not installed on this server.',
+      'Office to PDF conversion is temporarily unavailable. Please try again later.',
       caps.libreoffice.installHint
     );
   }
@@ -532,7 +532,7 @@ export async function ocrPdfWithOcrmypdf(inputPdf: Buffer, lang = 'eng'): Promis
   if (!caps.ocrmypdf.available || !caps.ocrmypdf.binary) {
     throw new DependencyMissingError(
       'ocrmypdf',
-      'OCRmyPDF and Tesseract are not installed on this server.',
+      'Text recognition (OCR) is temporarily unavailable. Please try again later.',
       `${caps.tesseract.installHint} && ${caps.ocrmypdf.installHint}`
     );
   }
@@ -581,7 +581,7 @@ export async function protectPdfWithQpdf(inputPdf: Buffer, password: string): Pr
   if (!caps.qpdf.available || !caps.qpdf.binary) {
     throw new DependencyMissingError(
       'qpdf',
-      'qpdf is not installed on this server for AES-256 PDF encryption.',
+      'PDF password protection is temporarily unavailable. Please try again later.',
       caps.qpdf.installHint
     );
   }
@@ -610,7 +610,7 @@ export async function unlockPdfWithQpdf(inputPdf: Buffer, password: string): Pro
   if (!caps.qpdf.available || !caps.qpdf.binary) {
     throw new DependencyMissingError(
       'qpdf',
-      'qpdf is not installed on this server for password removal.',
+      'PDF unlocking is temporarily unavailable. Please try again later.',
       caps.qpdf.installHint
     );
   }
@@ -891,8 +891,8 @@ export async function convertOfficeToPdfWithFallback(
     throw new DependencyMissingError(
       'libreoffice',
       extension === '.doc' || extension === '.ppt' || extension === '.odt' || extension === '.odp'
-        ? `Legacy ${extension.toUpperCase()} format requires LibreOffice on this server. Please save as .docx, .xlsx, or .pptx and try again.`
-        : 'Could not parse this Office file without LibreOffice. Please upload a valid .docx, .xlsx, or .pptx file.',
+        ? `Legacy ${extension.toUpperCase()} files can't be converted right now. Please save as .docx, .xlsx, or .pptx and try again.`
+        : 'We could not read this Office file. Please upload a valid .docx, .xlsx, or .pptx file.',
       err.installHint
     );
   }

@@ -407,11 +407,11 @@ export function createApp() {
   // --- Conversion endpoints ---
   const handleConversionError = (err: unknown, res: Response, next: NextFunction) => {
     if (err instanceof DependencyMissingError) {
+      // Install instructions are for operators: log them, never send them to visitors.
+      console.error(`[convert] missing dependency ${err.dependency}. To install: ${err.installHint}`);
       return res.status(503).json({
         error: err.message,
         code: err.code,
-        dependency: err.dependency,
-        installHint: err.installHint,
       });
     }
     if (err instanceof InvalidPasswordError) {
