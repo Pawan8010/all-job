@@ -1,3 +1,4 @@
+import { SiteLink } from './SiteLink';
 import {
   FileText,
   Globe,
@@ -90,13 +91,11 @@ function FooterColumn({
       <ul className="space-y-2.5 text-[14px] leading-[20px]">
         {links.map((item) => (
           <li key={item.path + item.label}>
-            <button
-              type="button"
-              onClick={() => onNavigate(item.path)}
+            <SiteLink to={item.path} onNavigate={onNavigate}
               className="text-left text-[var(--footer-muted)] hover:text-[var(--footer-ink)] hover:underline underline-offset-4 cursor-pointer transition-colors duration-[var(--motion-duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
             >
               {item.label}
-            </button>
+            </SiteLink>
           </li>
         ))}
       </ul>
@@ -133,10 +132,8 @@ export function Footer({ currentPath = '/', onNavigate }: FooterProps) {
           {/* Right stacked outlined badge buttons mirroring reference silhouette */}
           <div className="lg:col-span-3 flex flex-col sm:grid sm:grid-cols-2 lg:flex lg:flex-col gap-3 lg:items-end">
             {QUICK_BADGES.map(({ path, eyebrow, title, Icon }) => (
-              <button
+              <SiteLink to={path} onNavigate={onNavigate}
                 key={title}
-                type="button"
-                onClick={() => onNavigate(path)}
                 className="w-full lg:w-[205px] px-4 py-2.5 rounded-[var(--radius-xs)] border border-[var(--footer-badge-border)] bg-transparent hover:bg-[var(--footer-bg-hover)] hover:border-[var(--footer-ink)] active:scale-[0.98] motion-reduce:transform-none flex items-center gap-3 text-left cursor-pointer transition-all duration-[var(--motion-duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)]"
               >
                 <Icon className="w-5 h-5 shrink-0 text-[var(--footer-ink)]" strokeWidth={1.85} />
@@ -148,7 +145,7 @@ export function Footer({ currentPath = '/', onNavigate }: FooterProps) {
                     {title}
                   </span>
                 </span>
-              </button>
+              </SiteLink>
             ))}
           </div>
         </div>
@@ -164,33 +161,27 @@ export function Footer({ currentPath = '/', onNavigate }: FooterProps) {
               <Globe className="w-4 h-4 shrink-0" />
               <span>English · Free</span>
             </span>
-            <AmchiLogo product={brand} labelOverride={labelOverride} size="sm" />
+            <AmchiLogo onDark product={brand} labelOverride={labelOverride} size="sm" />
           </div>
 
           {/* Right compact navigation + copyright */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 text-[13px] text-[var(--footer-subtle)]">
             <div className="flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => onNavigate('/about')}
+              <SiteLink to="/about" onNavigate={onNavigate}
                 className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
               >
                 About
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/contact')}
+              </SiteLink>
+              <SiteLink to="/contact" onNavigate={onNavigate}
                 className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
               >
                 Contact
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/guides')}
+              </SiteLink>
+              <SiteLink to="/guides" onNavigate={onNavigate}
                 className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
               >
                 Guides
-              </button>
+              </SiteLink>
               <button
                 type="button"
                 onClick={() => onNavigate('/diagnostics')}
@@ -198,20 +189,16 @@ export function Footer({ currentPath = '/', onNavigate }: FooterProps) {
               >
                 Status
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/terms')}
+              <SiteLink to="/terms" onNavigate={onNavigate}
                 className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
               >
                 Terms
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/privacy')}
+              </SiteLink>
+              <SiteLink to="/privacy" onNavigate={onNavigate}
                 className="hover:text-[var(--footer-ink)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--footer-ink)] rounded-[4px]"
               >
                 Privacy
-              </button>
+              </SiteLink>
               <div className="inline-flex items-center gap-2 pl-1">
                 {SOCIAL_LINKS.map((social) => (
                   <a

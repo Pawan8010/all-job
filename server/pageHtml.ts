@@ -1,0 +1,99 @@
+/** Fills index.html with each page's own title, text and links, so it can be read without JavaScript. */
+import { TOOL_BY_SLUG, TOOL_CATALOG, type ToolDefinition } from '../src/data/catalog.ts';
+import { GUIDES, GUIDE_BY_SLUG } from '../src/data/guides.ts';
+import { PRODUCT_PAGES, PRODUCT_PAGE_BY_SLUG } from '../src/data/productPages.ts';
+import { getRelatedTools } from '../src/data/relatedTools.ts';
+import { getPageMeta, getStructuredData, getToolFaqs, getToolSteps } from '../src/lib/seo.ts';
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const link = (href: string, text: string) => `<a class="underline" href="${esc(href)}">${esc(text)}</a>`;
+const h2 = (text: string) => `<h2 class="font-display text-xl font-bold text-ink mt-8 mb-3">${esc(text)}</h2>`;
+const p = (text: string) => `<p class="text-ink-muted mt-2">${esc(text)}</p>`;
+const list = (items: string[]) => `<ul class="space-y-2">${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+const toolList = (tools: ToolDefinition[]) => list(tools.map((t) => `${link(t.slug, t.title)}: ${esc(t.description)}`));
+const faqList = (faqs: Array<{ question: string; answer: string }>) =>
+  faqs.map((f) => `<h3 class="font-semibold text-ink mt-4">${esc(f.question)}</h3>${p(f.answer)}`).join('');
+
+function pageBody(path: string, description: string): string {
+  const tool = TOOL_BY_SLUG.get(path);
+  if (tool) {
+    return (
+      p(tool.description) +
+      h2(`How to use ${tool.title}`) +
+      `<ol class="space-y-2">${getToolSteps(tool).map((s) => `<li><strong>${esc(s.title)}.</strong> ${esc(s.detail)}</li>`).join('')}</ol>` +
+      h2('Frequently asked questions') +
+      faqList(getToolFaqs(tool)) +
+      h2('Related tools') +
+      toolList(getRelatedTools(tool))
+    );
+  }
+  const guide = GUIDE_BY_SLUG.get(path);
+  if (guide) {
+    return (
+      p(guide.intro) +
+      h2('Step-by-step instructions') +
+      guide.steps.map((s, i) => `<h3 class="font-semibold text-ink mt-4">${i + 1}. ${esc(s.heading)}</h3>${p(s.body)}`).join('') +
+      h2('Common errors and tips') +
+      list(guide.commonErrors.map(esc)) +
+      h2('Frequently asked questions') +
+      faqList(guide.faqs) +
+      h2('Tools for this guide') +
+      toolList(guide.relatedToolSlugs.flatMap((s) => TOOL_BY_SLUG.get(s) ?? []))
+    );
+  }
+  const suite = PRODUCT_PAGE_BY_SLUG.get(path);
+  if (suite) return p(description) + h2(`${suite.label} tools`) + toolList(TOOL_CATALOG.filter((t) => t.product === suite.id));
+  if (path === '/' || path === '/tools') {
+    return (
+      `<p class="text-[18px] leading-relaxed text-ink-muted mt-3">${esc(description)}</p>` +
+      PRODUCT_PAGES.map((s) => h2(s.label) + toolList(TOOL_CATALOG.filter((t) => t.product === s.id))).join('') +
+      h2('Calculators and everyday tools') +
+      toolList(TOOL_CATALOG.filter((t) => t.product === 'tools')) +
+      h2('Guides') +
+      list(GUIDES.map((g) => link(g.slug, g.title)))
+    );
+  }
+  if (path === '/guides') return p(description) + list(GUIDES.map((g) => `${link(g.slug, g.title)}: ${esc(g.summary)}`));
+  return p(description);
+}
+
+export function renderPage(
+  template: string,
+  path: string,
+  o: { origin: string; known: boolean; indexable: boolean; verification?: string }
+): string {
+  const { title, description } = getPageMeta(path, o.known);
+  const url = esc(o.origin + path);
+  // Replacement functions keep "$" in the text from being treated as a pattern.
+  const setMeta = (html: string, attr: string, value: string) =>
+    html.replace(new RegExp(`(<meta\\s+${attr}\\s+content=")[^"]*`, 'i'), (_m, start: string) => start + esc(value));
+
+  let html = template.replaceAll('https://amchi.novesta.online', () => o.origin);
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${esc(title)}</title>`);
+  for (const attr of ['property="og:title"', 'name="twitter:title"']) html = setMeta(html, attr, title);
+  for (const attr of ['name="description"', 'property="og:description"', 'name="twitter:description"']) html = setMeta(html, attr, description);
+  html = setMeta(html, 'property="og:url"', o.origin + path);
+  if (!o.indexable) {
+    html = setMeta(html, 'name="robots"', 'noindex, follow');
+    return html.replace(/\s*<link rel="canonical"[^>]*>/i, '');
+  }
+  html = html.replace(/<link\s+rel="canonical"[^>]*>/i, () => `<link rel="canonical" href="${url}" />`);
+
+  let head = '';
+  const code = (o.verification ?? '').trim();
+  if (/^[\w-]{10,100}$/.test(code)) head += `    <meta name="google-site-verification" content="${code}" />\n`;
+  const graph = getStructuredData(path, o.origin);
+  if (graph.length > 0) {
+    const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+    head += `    <script id="amchi-route-ldjson" type="application/ld+json">${json}</script>\n`;
+  }
+  html = html.replace('</head>', () => `${head}  </head>`);
+
+  const heading = TOOL_BY_SLUG.get(path)?.title ?? title.replace(/ \| AmchiPDF$/, '');
+  const nav = [link('/', 'Home'), link('/tools', 'All tools'), ...PRODUCT_PAGES.map((s) => link(s.slug, s.label)), link('/guides', 'Guides')].join(' · ');
+  return html.replace(
+    '<div id="root"></div>',
+    () =>
+      `<div id="root"><div class="max-w-[1040px] mx-auto px-4 sm:px-6 py-8"><nav aria-label="Main">${nav}</nav><main><h1 class="font-display text-3xl font-bold text-ink mt-6">${esc(heading)}</h1>${pageBody(path, description)}</main></div></div>`
+  );
+}

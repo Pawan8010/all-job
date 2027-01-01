@@ -1,3 +1,4 @@
+import { SiteLink } from '../SiteLink';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AlertCircle,
@@ -494,10 +495,8 @@ export function AiToolsWorkspace({
           {tabLinks.map(({ id, label, Icon }) => {
             const active = id === toolId;
             return (
-              <button
+              <SiteLink to={`/${id}`} onNavigate={onNavigate}
                 key={id}
-                type="button"
-                onClick={() => onNavigate(`/${id}`)}
                 className={`min-h-[38px] px-3.5 rounded-[var(--radius-xs)] text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
                   active
                     ? 'bg-surface-inverse text-surface'
@@ -506,7 +505,7 @@ export function AiToolsWorkspace({
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{label}</span>
-              </button>
+              </SiteLink>
             );
           })}
         </div>
@@ -764,13 +763,11 @@ export function AiToolsWorkspace({
                 />
               </div>
               {onNavigate && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/resume-builder')}
+                <SiteLink to="/resume-builder" onNavigate={onNavigate}
                   className="text-[12.5px] font-semibold text-accent-text hover:underline cursor-pointer"
                 >
                   Open 6-Template Resume &amp; CV Builder to format your final PDF →
-                </button>
+                </SiteLink>
               )}
             </div>
           )}

@@ -1,3 +1,4 @@
+import { SiteLink } from './SiteLink';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
@@ -142,14 +143,12 @@ export function AccountPage({
             </div>
 
             <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => onNavigate('/tools')}
+              <SiteLink to="/tools" onNavigate={onNavigate}
                 className="text-[13.5px] font-semibold text-accent-text hover:underline inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Continue without signing in</span>
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </SiteLink>
             </div>
           </div>
 
@@ -235,13 +234,11 @@ export function AccountPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => onNavigate('/tools')}
+          <SiteLink to="/tools" onNavigate={onNavigate}
             className="min-h-[40px] px-4 rounded-[var(--radius-xs)] border border-line bg-surface hover:bg-surface-raised text-[13px] font-semibold text-ink cursor-pointer transition-colors"
           >
             Browse tools
-          </button>
+          </SiteLink>
           <button
             type="button"
             disabled={authBusy}
@@ -298,13 +295,11 @@ export function AccountPage({
                   {favorites.length}
                 </span>
               </h2>
-              <button
-                type="button"
-                onClick={() => onNavigate('/tools')}
+              <SiteLink to="/tools" onNavigate={onNavigate}
                 className="text-[12.5px] font-semibold text-accent-text hover:underline cursor-pointer"
               >
                 Add more
-              </button>
+              </SiteLink>
             </div>
 
             {favorites.length === 0 ? (
@@ -320,16 +315,14 @@ export function AccountPage({
                       key={fav.toolId}
                       className="flex items-center justify-between gap-2 p-2.5 rounded-[var(--radius-xs)] bg-surface-raised border border-line hover:border-line-strong transition-colors"
                     >
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(fav.slug)}
+                      <SiteLink to={fav.slug} onNavigate={onNavigate}
                         className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
                       >
                         <ToolIconBadge toolId={fav.toolId} product={def?.product || 'pdf'} size="xs" />
                         <span className="text-[13.5px] font-semibold text-ink truncate">
                           {fav.title}
                         </span>
-                      </button>
+                      </SiteLink>
                       {def && (
                         <button
                           type="button"
@@ -379,9 +372,7 @@ export function AccountPage({
                   const def = TOOL_BY_ID.get(rec.toolId);
                   return (
                     <li key={rec.toolId}>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(rec.slug)}
+                      <SiteLink to={rec.slug} onNavigate={onNavigate}
                         className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:text-accent-text cursor-pointer transition-colors"
                       >
                         <span className="flex items-center gap-2.5 min-w-0">
@@ -391,7 +382,7 @@ export function AccountPage({
                           </span>
                         </span>
                         <ArrowRight className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
-                      </button>
+                      </SiteLink>
                     </li>
                   );
                 })}

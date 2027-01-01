@@ -17,6 +17,7 @@ import { OverviewPage } from './components/OverviewPage';
 import { TOOL_BY_SLUG, TOOL_CATALOG } from './data/catalog';
 import { GUIDE_BY_SLUG } from './data/guides';
 import { PRODUCT_PAGE_BY_SLUG } from './data/productPages';
+import { getPageMeta, getStructuredData } from './lib/seo';
 import { fetchPublicConfig, trackAnalyticsEvent, type PublicSiteConfig } from './lib/api';
 
 const MergeTool = lazy(() => import('./components/tools/MergeTool').then((m) => ({ default: m.MergeTool })));
@@ -50,6 +51,12 @@ const EverydayTools = lazy(() =>
 );
 const ImageCodeTools = lazy(() =>
   import('./components/tools/ImageCodeTools').then((m) => ({ default: m.ImageCodeTools }))
+);
+const PdfMoreTools = lazy(() =>
+  import('./components/tools/PdfMoreTools').then((m) => ({ default: m.PdfMoreTools }))
+);
+const GifMemeTools = lazy(() =>
+  import('./components/tools/GifMemeTools').then((m) => ({ default: m.GifMemeTools }))
 );
 const TrendingTools = lazy(() =>
   import('./components/tools/TrendingTools').then((m) => ({ default: m.TrendingTools }))
@@ -155,7 +162,7 @@ function getInitialPath(): string {
 
 function RouteFallback() {
   return (
-    <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-16 text-center">
+    <div className="min-h-screen max-w-[960px] mx-auto px-4 sm:px-6 py-16 text-center">
       <div className="inline-block w-6 h-6 rounded-full border-2 border-accent border-t-transparent animate-spin" />
       <p className="text-sm text-ink-muted mt-3">Loading tool workspace...</p>
     </div>
@@ -199,64 +206,8 @@ function AppShell({
   useEffect(() => {
     const domain = pubConfig?.branding.domain || 'amchi.novesta.online';
     const tool = TOOL_BY_SLUG.get(pathname);
-    const guide = GUIDE_BY_SLUG.get(pathname);
-    const productPage = PRODUCT_PAGE_BY_SLUG.get(pathname);
-
     const knownRoute = isKnownAppRoute(pathname);
-    let title = 'AmchiPDF — Free PDF, AI Document Studio, Resume & Utility Tools | AmchiTools';
-    let description =
-      'Merge, edit, convert, build 6-template resumes, generate invoices, and summarize or translate PDFs with AI. Free forever with browser-first privacy.';
-
-    if (!knownRoute) {
-      title = 'Page Not Found (404) | AmchiPDF';
-      description = 'The page you requested could not be found. Browse all free PDF, Image, Word, Excel, and AI tools on AmchiPDF.';
-    } else if (pathname === '/tools') {
-      title = `All ${TOOL_CATALOG.length} Free PDF, AI, Office & Utility Tools | AmchiPDF`;
-      description =
-        `Search and launch all ${TOOL_CATALOG.length} free AmchiPDF tools including AI Document Studio, PDF editor, converters, 6-template resume builder, invoice generator, and QR creator.`;
-    } else if (productPage) {
-      title = `${productPage.label} Tools — ${productPage.headline} | AmchiPDF`;
-      description = productPage.description;
-    } else if (tool) {
-      title = `${tool.title} — Free Online Tool | AmchiPDF`;
-      description = tool.description;
-    } else if (guide) {
-      title = `${guide.title} | AmchiPDF Guides`;
-      description = guide.summary;
-    } else if (pathname === '/guides') {
-      title = 'Helpful Document Guides & Tutorials | AmchiPDF';
-      description =
-        'Original step-by-step guides for merging, splitting, compressing, converting, signing, and protecting documents.';
-    } else if (pathname === '/diagnostics') {
-      title = 'System Diagnostics & Engine Status | AmchiPDF';
-      description = 'Live status of browser and server document conversion engines powering AmchiPDF.';
-    } else if (pathname === '/about') {
-      title = 'About Us | AmchiPDF';
-      description = 'Learn about AmchiPDF, our mission to provide free, watermark-free document and utility tools, and our browser-first privacy model.';
-    } else if (pathname === '/contact') {
-      title = 'Contact Us | AmchiPDF';
-      description = 'Contact AmchiPDF for bug reports, feature requests, privacy inquiries, or advertising questions.';
-    } else if (pathname === '/terms') {
-      title = 'Terms of Service | AmchiPDF';
-      description = 'Terms governing your use of AmchiPDF free online document, office, image, and utility tools.';
-    } else if (pathname === '/privacy') {
-      title = 'Privacy & Security Policy | AmchiPDF';
-      description = 'How AmchiPDF processes files locally, discloses Google AdSense cookies and opt-out settings, and isolates temporary server conversions.';
-    } else if (pathname.startsWith('/admin')) {
-      title = 'Owner Admin Console | AmchiPDF';
-      description = 'Owner-only configuration, analytics, processing health, and ad placement dashboard.';
-    } else if (pathname === '/ai-directory') {
-      title = 'All AI Tools, Coding CLIs & Best AI for Each Task | AmchiPDF';
-      description =
-        'Compare ChatGPT, Claude, Gemini, DeepSeek, Claude Code, OpenAI Codex, Gemini CLI, Cursor, Midjourney, Ollama, and 50+ more AI tools with verified links and best-for recommendations.';
-    } else if (pathname === '/google-workspace') {
-      title = 'Google Drive, Docs, Sheets & Slides Hub | AmchiPDF';
-      description =
-        'Connect your Google Workspace to browse Drive files, preview Docs, Sheets, and Slides, export to PDF or Office, and save files back to Drive.';
-    } else if (VALID_ACCOUNT_PATHS.has(pathname)) {
-      title = pathname === '/signup' ? 'Create Account | AmchiPDF' : 'Account & Sign In | AmchiPDF';
-      description = 'Manage your AmchiPDF profile, synced favorites, recent tools, and preferences.';
-    }
+    const { title, description } = getPageMeta(pathname, knownRoute);
 
     document.title = title;
     const setMeta = (selector: string, content: string) => {
@@ -272,15 +223,11 @@ function AppShell({
         ? 'noindex, follow'
         : 'index, follow, max-image-preview:large, max-snippet:-1'
     );
-    const liveOrigin =
-      typeof window !== 'undefined' && window.location.origin
-        ? window.location.origin
-        : `https://${domain}`;
+    // The server writes the official address into the page, which can differ from the one in use.
+    const official = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+    const liveOrigin = official ? new URL(official).origin : `https://${domain}`;
     const canonicalUrl = `${liveOrigin}${pathname === '/' ? '/' : pathname}`;
     setMeta('meta[name="description"]', description);
-    if (tool && tool.keywords.length > 0) {
-      setMeta('meta[name="keywords"]', [tool.title, ...tool.keywords, 'free online tool', 'AmchiPDF'].join(', '));
-    }
     setMeta('meta[property="og:title"]', title);
     setMeta('meta[property="og:description"]', description);
     setMeta('meta[property="og:url"]', canonicalUrl);
@@ -295,90 +242,13 @@ function AppShell({
     canonical.href = canonicalUrl;
 
     let routeLd = document.getElementById('amchi-route-ldjson') as HTMLScriptElement | null;
-    if (tool || productPage || guide) {
+    const graph = getStructuredData(pathname, liveOrigin);
+    if (graph.length > 0) {
       if (!routeLd) {
         routeLd = document.createElement('script');
         routeLd.id = 'amchi-route-ldjson';
         routeLd.type = 'application/ld+json';
         document.head.appendChild(routeLd);
-      }
-      const suite = tool ? PRODUCT_PAGE_BY_SLUG.get(`/${tool.category}-tools`) : productPage;
-      const items: Array<Record<string, unknown>> = [
-        { '@type': 'ListItem', position: 1, name: 'AmchiPDF', item: `${liveOrigin}/` },
-      ];
-      if (guide) {
-        items.push({ '@type': 'ListItem', position: 2, name: 'Guides', item: `${liveOrigin}/guides` });
-        items.push({ '@type': 'ListItem', position: 3, name: guide.title, item: canonicalUrl });
-      } else {
-        if (suite) {
-          items.push({ '@type': 'ListItem', position: 2, name: suite.label, item: `${liveOrigin}${suite.slug}` });
-        }
-        if (tool) {
-          items.push({ '@type': 'ListItem', position: suite ? 3 : 2, name: tool.title, item: canonicalUrl });
-        }
-      }
-      const graph: Array<Record<string, unknown>> = [
-        { '@type': 'BreadcrumbList', itemListElement: items },
-      ];
-      if (tool) {
-        graph.push({
-          '@type': 'SoftwareApplication',
-          name: tool.title,
-          description: tool.description,
-          url: canonicalUrl,
-          applicationCategory: 'UtilitiesApplication',
-          operatingSystem: 'All',
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        });
-        graph.push({
-          '@type': 'FAQPage',
-          mainEntity: [
-            {
-              '@type': 'Question',
-              name: `Is ${tool.title} free to use without watermarks?`,
-              acceptedAnswer: {
-                '@type': 'Answer',
-                text: `Yes. ${tool.title} is completely free on desktop and mobile with no watermarks, subscriptions, or paywalls.`,
-              },
-            },
-            {
-              '@type': 'Question',
-              name: `Are my documents kept private when using ${tool.title}?`,
-              acceptedAnswer: {
-                '@type': 'Answer',
-                text:
-                  tool.execution === 'device'
-                    ? `${tool.title} runs directly inside your browser memory. Your files are not uploaded to a remote server.`
-                    : `${tool.title} processes files securely over HTTPS and removes temporary files automatically after you download your result.`,
-              },
-            },
-            {
-              '@type': 'Question',
-              name: `What does ${tool.title} do?`,
-              acceptedAnswer: { '@type': 'Answer', text: tool.description },
-            },
-          ],
-        });
-      } else if (guide) {
-        graph.push({
-          '@type': 'HowTo',
-          name: guide.title,
-          description: guide.summary,
-          step: guide.steps.map((s, idx) => ({
-            '@type': 'HowToStep',
-            position: idx + 1,
-            name: s.heading,
-            text: s.body,
-          })),
-        });
-        graph.push({
-          '@type': 'FAQPage',
-          mainEntity: guide.faqs.map((f) => ({
-            '@type': 'Question',
-            name: f.question,
-            acceptedAnswer: { '@type': 'Answer', text: f.answer },
-          })),
-        });
       }
       routeLd.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
     } else if (routeLd) {
@@ -619,6 +489,23 @@ function AppShell({
       case '/qr-code-scanner':
       case '/barcode-generator':
         content = <ImageCodeTools key={pathname} toolId={pathname.slice(1)} />;
+        break;
+      case '/resize-pdf':
+      case '/compress-pdf-to-kb':
+      case '/pages-per-sheet':
+      case '/extract-images-from-pdf':
+      case '/fill-pdf-form':
+      case '/repair-pdf':
+      case '/header-footer-pdf':
+      case '/remove-blank-pages':
+      case '/mix-pdf':
+        content = <PdfMoreTools key={pathname} toolId={pathname.slice(1)} />;
+        break;
+      case '/gif-memes':
+      case '/meme-generator':
+      case '/gif-maker':
+      case '/video-to-gif':
+        content = <GifMemeTools key={pathname} toolId={pathname.slice(1)} onNavigate={navigate} />;
         break;
       case '/bulk-image-resizer':
         content = <BulkImageResizer />;

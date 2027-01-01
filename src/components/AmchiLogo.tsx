@@ -175,6 +175,10 @@ export function resolveBrandForPath(rawPath: string): { brand: AmchiBrandId; lab
     path.startsWith('/image-') ||
     path === '/compress-image-to-kb' ||
     path === '/bulk-image-resizer' ||
+    path === '/gif-memes' ||
+    path === '/meme-generator' ||
+    path === '/gif-maker' ||
+    path === '/video-to-gif' ||
     path === '/heic-to-jpg' ||
     path === '/svg-to-png' ||
     path === '/crop-image' ||
@@ -363,6 +367,8 @@ interface AmchiLogoProps {
   size?: 'sm' | 'md' | 'lg';
   iconOnly?: boolean;
   labelOverride?: string;
+  /** For places that stay dark in both themes, such as the footer. */
+  onDark?: boolean;
 }
 
 /**
@@ -370,6 +376,7 @@ interface AmchiLogoProps {
  * Smoothly morphs with a sheen sweep & pop entrance whenever the active suite changes.
  */
 export function AmchiLogo({
+  onDark = false,
   product = 'pdf',
   size = 'md',
   iconOnly = false,
@@ -411,7 +418,7 @@ export function AmchiLogo({
         <span
           className={`font-display font-extrabold tracking-[-0.032em] leading-none whitespace-nowrap flex items-baseline ${textClass}`}
         >
-          {prefix && <span className="text-ink">{prefix}</span>}
+          {prefix && <span className={onDark ? 'text-white' : 'text-ink'}>{prefix}</span>}
           <span
             className={
               product === 'ai'

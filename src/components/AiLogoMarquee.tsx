@@ -1,3 +1,4 @@
+import { SiteLink } from './SiteLink';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, Pause, Play } from 'lucide-react';
 import { AI_TOOL_BY_ID } from '../data/aiDirectory';
@@ -135,14 +136,12 @@ export function AiLogoMarquee({
           'group inline-flex items-center gap-2.5 px-3.5 py-2 rounded-[12px] bg-surface border border-line hover:border-line-strong hover:shadow-[var(--shadow-1)] text-ink/90 hover:text-ink transition-colors transition-shadow duration-200 whitespace-nowrap cursor-pointer select-none shadow-xs';
 
         const wrappedItem = tool.isInternal ? (
-          <button
-            type="button"
+          <SiteLink to={tool.url} onNavigate={onNavigate}
             tabIndex={ariaHidden ? -1 : undefined}
-            onClick={() => onNavigate(tool.url)}
             className={cls}
           >
             {inner}
-          </button>
+          </SiteLink>
         ) : (
           <a
             href={tool.url}

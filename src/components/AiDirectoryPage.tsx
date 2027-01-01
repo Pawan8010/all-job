@@ -1,3 +1,4 @@
+import { SiteLink } from './SiteLink';
 import { useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -103,10 +104,10 @@ function ToolActionButton({
 
   if (tool.isInternal) {
     return (
-      <button type="button" onClick={() => onNavigate(tool.url)} className={base}>
+      <SiteLink to={tool.url} onNavigate={onNavigate} className={base}>
         <span>Open in AmchiPDF</span>
         <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-      </button>
+      </SiteLink>
     );
   }
 
@@ -160,14 +161,12 @@ function ComparisonRow({
             </div>
             <div className="pt-2.5 border-t border-line">
               {tool.isInternal ? (
-                <button
-                  type="button"
-                  onClick={() => onNavigate(tool.url)}
+                <SiteLink to={tool.url} onNavigate={onNavigate}
                   className="text-[13px] font-semibold text-accent-text hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <span>Open in AmchiPDF</span>
                   <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                </SiteLink>
               ) : (
                 <a
                   href={tool.url}
@@ -674,14 +673,12 @@ export function AiDirectoryPage({ onNavigate }: AiDirectoryPageProps) {
                       </button>
 
                       {tool.isInternal ? (
-                        <button
-                          type="button"
-                          onClick={() => onNavigate(tool.url)}
+                        <SiteLink to={tool.url} onNavigate={onNavigate}
                           className="shrink-0 text-[13px] font-semibold text-accent-text hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                         >
                           <span>Open tool</span>
                           <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
+                        </SiteLink>
                       ) : (
                         <a
                           href={tool.url}
@@ -754,14 +751,12 @@ export function AiDirectoryPage({ onNavigate }: AiDirectoryPageProps) {
                       </td>
                       <td className="py-3.5 px-5 sm:px-7 text-right whitespace-nowrap">
                         {best.isInternal ? (
-                          <button
-                            type="button"
-                            onClick={() => onNavigate(best.url)}
+                          <SiteLink to={best.url} onNavigate={onNavigate}
                             className="text-[13px] font-semibold text-accent-text hover:underline inline-flex items-center gap-1 cursor-pointer"
                           >
                             <span>Open</span>
                             <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
+                          </SiteLink>
                         ) : (
                           <a
                             href={best.url}

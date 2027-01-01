@@ -1,3 +1,4 @@
+import { SiteLink } from '../SiteLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -620,10 +621,8 @@ export function ImageSuiteTools({
           {QUICK_TABS.map((id) => {
             const active = id === toolId;
             return (
-              <button
+              <SiteLink to={`/${id}`} onNavigate={onNavigate}
                 key={id}
-                type="button"
-                onClick={() => onNavigate(`/${id}`)}
                 className={`shrink-0 min-h-[34px] px-3 rounded-[var(--radius-sm)] text-[12.5px] font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'bg-amchi-image text-on-accent border-amchi-image'
@@ -631,7 +630,7 @@ export function ImageSuiteTools({
                 }`}
               >
                 {IMAGE_TOOL_META[id].shortLabel}
-              </button>
+              </SiteLink>
             );
           })}
         </nav>

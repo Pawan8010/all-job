@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../server.ts';
-import { getRelatedTools } from '../src/components/RelatedTools.tsx';
+import { getRelatedTools } from '../src/data/relatedTools.ts';
 import { TOOL_CATALOG } from '../src/data/catalog.ts';
 import {
   addDays, calculateDiscount, calculateFd, calculateGst, calculateSip, cgpaToPercent, convertUnit, daysBetween,

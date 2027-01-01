@@ -5,7 +5,7 @@ declare module 'gifenc' {
       index: Uint8Array,
       width: number,
       height: number,
-      options: { palette: Palette; transparent?: boolean; transparentIndex?: number }
+      options: { palette: Palette; transparent?: boolean; transparentIndex?: number; delay?: number; repeat?: number }
     ): void;
     finish(): void;
     bytes(): Uint8Array;

@@ -1,3 +1,4 @@
+import { SiteLink } from './SiteLink';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -123,9 +124,7 @@ function ToolCard({
 
   return (
     <div className="relative group h-full min-w-0">
-      <button
-        type="button"
-        onClick={() => onNavigate(tool.slug)}
+      <SiteLink to={tool.slug} onNavigate={onNavigate}
         className={`w-full text-left h-full min-w-0 bg-surface border border-line rounded-[var(--radius-xs)] p-[var(--space-7)] pr-10 flex flex-col items-start transition-all duration-[var(--motion-duration-fast)] cursor-pointer hover:shadow-[var(--shadow-1)] hover:-translate-y-0.5 active:translate-y-0 active:duration-[var(--motion-duration-instant)] motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text ${productStyle.hoverBorder}`}
       >
         <div className="flex items-center justify-between w-full">
@@ -143,7 +142,7 @@ function ToolCard({
           <span>{tool.execution === 'device' ? 'On device' : tool.execution === 'server' ? 'Server' : 'Engine setup'}</span>
           <ArrowRight className="w-3.5 h-3.5 text-ink-subtle group-hover:text-accent-text group-hover:translate-x-0.5 transition-all" />
         </div>
-      </button>
+      </SiteLink>
 
       <button
         type="button"
@@ -223,27 +222,23 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
         <div className="max-w-[1160px] mx-auto px-[var(--space-6)] sm:px-[var(--space-8)] pt-9 pb-8 sm:pt-14 sm:pb-11 text-center">
           {meta ? (
             <div className="mb-4 flex items-center justify-center">
-              <button
-                type="button"
-                onClick={() => onNavigate('/tools')}
+              <SiteLink to="/tools" onNavigate={onNavigate}
                 className="inline-flex items-center gap-1.5 min-h-[30px] px-3.5 rounded-[var(--radius-sm)] bg-surface border border-line hover:border-line-strong text-[12px] font-semibold text-ink-muted hover:text-ink cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All Tools</span>
                 <span className="text-ink-subtle">/</span>
                 <span className="text-ink">{meta.label}</span>
-              </button>
+              </SiteLink>
             </div>
           ) : (
             <div className="mb-5 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigate('/')}
+              <SiteLink to="/" onNavigate={onNavigate}
                 className="inline-flex items-center gap-1.5 min-h-[30px] px-3 rounded-[var(--radius-sm)] bg-surface border border-line hover:border-line-strong text-[12px] font-semibold text-ink-muted hover:text-ink cursor-pointer transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Home</span>
-              </button>
+              </SiteLink>
               <p className="inline-flex items-center gap-2 min-h-[30px] px-4 rounded-[var(--radius-sm)] bg-surface border border-line text-[12px] font-semibold text-ink-muted">
                 <Globe2 className="w-3.5 h-3.5 text-accent-text" />
                 <span>100% Free Worldwide · {visibleTools.length} Working Tools · AI Studio</span>
@@ -270,13 +265,11 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
               >
                 Explore all {visibleTools.length} tools <ArrowRight className="w-4 h-4" />
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/edit-pdf')}
+              <SiteLink to="/edit-pdf" onNavigate={onNavigate}
                 className="min-h-[46px] px-6 rounded-[var(--radius-xs)] bg-surface hover:bg-surface-raised border border-line hover:border-line-strong text-ink text-[15px] font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors duration-[var(--motion-duration-fast)]"
               >
                 Open PDF Editor
-              </button>
+              </SiteLink>
               {!user && (
                 <button
                   type="button"
@@ -365,9 +358,7 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
             aria-label="Product tool pages"
             className="mt-[var(--space-5)] flex flex-wrap items-center justify-center gap-[var(--space-3)]"
           >
-            <button
-              type="button"
-              onClick={() => onNavigate('/tools')}
+            <SiteLink to="/tools" onNavigate={onNavigate}
               className={`min-h-[32px] px-[var(--space-5)] rounded-[var(--radius-sm)] text-[length:var(--font-size-xs)] font-medium cursor-pointer transition-colors duration-[var(--motion-duration-fast)] ${
                 !pageProduct
                   ? 'bg-surface-raised text-ink font-semibold ring-1 ring-line-strong'
@@ -375,15 +366,13 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
               }`}
             >
               All ({visibleTools.length})
-            </button>
+            </SiteLink>
             {PRODUCT_PAGES.map((p) => {
               const cls = PRODUCT_CLASSES[p.id];
               const isCurrent = pageProduct === p.id;
               return (
-                <button
+                <SiteLink to={p.slug} onNavigate={onNavigate}
                   key={p.slug}
-                  type="button"
-                  onClick={() => onNavigate(p.slug)}
                   aria-current={isCurrent ? 'page' : undefined}
                   className={`min-h-[32px] px-[var(--space-5)] rounded-[var(--radius-sm)] text-[length:var(--font-size-xs)] font-medium inline-flex items-center gap-[var(--space-3)] cursor-pointer transition-colors duration-[var(--motion-duration-fast)] ${
                     isCurrent ? cls.activeTab : 'text-ink-muted hover:text-ink hover:bg-surface/80'
@@ -394,7 +383,7 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                     className={`w-2 h-2 rounded-full shrink-0 ${isCurrent ? 'bg-on-accent' : cls.accentBar}`}
                   />
                   <span>{p.label}</span>
-                </button>
+                </SiteLink>
               );
             })}
           </nav>
@@ -431,15 +420,13 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                   {favorites.slice(0, 8).map((fav) => {
                     const t = TOOL_BY_ID.get(fav.toolId);
                     return (
-                      <button
+                      <SiteLink to={fav.slug} onNavigate={onNavigate}
                         key={fav.toolId}
-                        type="button"
-                        onClick={() => onNavigate(fav.slug)}
                         className="min-h-[38px] px-3 rounded-[var(--radius-xs)] bg-surface-raised border border-line hover:border-line-strong hover:bg-surface inline-flex items-center gap-2 text-[13px] font-semibold text-ink cursor-pointer transition-colors"
                       >
                         <ToolIconBadge toolId={fav.toolId} product={t?.product || 'pdf'} size="xs" />
                         <span>{fav.title}</span>
-                      </button>
+                      </SiteLink>
                     );
                   })}
                 </div>
@@ -455,15 +442,13 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                   {recentTools.slice(0, 6).map((rec) => {
                     const t = TOOL_BY_ID.get(rec.toolId);
                     return (
-                      <button
+                      <SiteLink to={rec.slug} onNavigate={onNavigate}
                         key={rec.toolId}
-                        type="button"
-                        onClick={() => onNavigate(rec.slug)}
                         className="min-h-[34px] px-3 rounded-[var(--radius-sm)] bg-canvas border border-line hover:border-line-strong inline-flex items-center gap-2 text-[12.5px] font-medium text-ink-muted hover:text-ink cursor-pointer transition-colors"
                       >
                         <ToolIconBadge toolId={rec.toolId} product={t?.product || 'pdf'} size="xs" />
                         <span>{rec.title}</span>
-                      </button>
+                      </SiteLink>
                     );
                   })}
                 </div>
@@ -494,10 +479,8 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               {trendingTools.map((tool) => (
-                <button
+                <SiteLink to={tool.slug} onNavigate={onNavigate}
                   key={`spotlight-${tool.id}`}
-                  type="button"
-                  onClick={() => onNavigate(tool.slug)}
                   className="group text-left bg-surface border border-line hover:border-line-strong hover:shadow-[var(--shadow-1)] rounded-[var(--radius-xs)] p-4 flex items-center gap-3.5 cursor-pointer transition-all duration-[var(--motion-duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
                 >
                   <ToolIconBadge toolId={tool.id} product={tool.product} size="md" />
@@ -510,7 +493,7 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                     </p>
                   </div>
                   <ArrowRight className="w-4 h-4 text-ink-subtle shrink-0 group-hover:text-accent-text group-hover:translate-x-0.5 transition-all" />
-                </button>
+                </SiteLink>
               ))}
             </div>
           </section>
@@ -643,10 +626,8 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {USE_CASES.map(({ Icon, title, body, cta, slug, badgeClass }) => (
-                  <button
+                  <SiteLink to={slug} onNavigate={onNavigate}
                     key={title}
-                    type="button"
-                    onClick={() => onNavigate(slug)}
                     className="group text-left bg-surface border border-line hover:border-line-strong hover:shadow-[var(--shadow-1)] rounded-[var(--radius-xs)] p-6 flex flex-col cursor-pointer transition-all duration-[var(--motion-duration-fast)]"
                   >
                     <span className={`w-11 h-11 rounded-[10px] inline-flex items-center justify-center mb-4 ${badgeClass}`}>
@@ -657,7 +638,7 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                     <span className="mt-4 text-[13px] font-semibold text-accent-text inline-flex items-center gap-1 group-hover:underline underline-offset-4">
                       {cta} <ArrowRight className="w-3.5 h-3.5" />
                     </span>
-                  </button>
+                  </SiteLink>
                 ))}
               </div>
             </section>
@@ -684,9 +665,7 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                       <LogIn className="w-4 h-4" /> Sign in / Create account
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/privacy')}
+                  <SiteLink to="/privacy" onNavigate={onNavigate}
                     className={`min-h-[42px] px-5 rounded-[var(--radius-xs)] text-[14px] font-semibold cursor-pointer transition-colors ${
                       user
                         ? 'bg-accent hover:bg-accent-hover text-on-accent'
@@ -694,7 +673,7 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                     }`}
                   >
                     Read Privacy Policy
-                  </button>
+                  </SiteLink>
                   <button
                     type="button"
                     onClick={() => onNavigate('/diagnostics')}
@@ -737,10 +716,8 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                   const cls = PRODUCT_CLASSES[p.id];
                   const count = visibleTools.filter((t) => t.category === p.id).length;
                   return (
-                    <button
+                    <SiteLink to={p.slug} onNavigate={onNavigate}
                       key={p.slug}
-                      type="button"
-                      onClick={() => onNavigate(p.slug)}
                       className={`bg-surface border border-line rounded-[var(--radius-xs)] p-[var(--space-6)] flex flex-col items-center text-center cursor-pointer transition-all duration-[var(--motion-duration-instant)] hover:shadow-[var(--shadow-1)] hover:-translate-y-0.5 motion-reduce:transform-none ${cls.hoverBorder}`}
                     >
                       <div className="mb-2.5">
@@ -752,7 +729,7 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                       <span className="text-[12px] text-ink-subtle tabular-nums">
                         {count} {count === 1 ? 'tool' : 'tools'}
                       </span>
-                    </button>
+                    </SiteLink>
                   );
                 })}
               </div>
@@ -767,20 +744,16 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                     Original tutorials covering everyday PDF, Word, OCR, and security tasks.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/guides')}
+                <SiteLink to="/guides" onNavigate={onNavigate}
                   className="text-[14px] font-medium text-accent-text hover:underline underline-offset-4 cursor-pointer self-start min-h-[36px]"
                 >
                   View all {GUIDES.length} guides →
-                </button>
+                </SiteLink>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {GUIDES.slice(0, 6).map((g) => (
-                  <button
+                  <SiteLink to={g.slug} onNavigate={onNavigate}
                     key={g.slug}
-                    type="button"
-                    onClick={() => onNavigate(g.slug)}
                     className="text-left h-full min-w-0 bg-surface border border-line hover:border-accent hover:shadow-[var(--shadow-1)] rounded-[var(--radius-xs)] p-[var(--space-7)] cursor-pointer transition-all duration-[var(--motion-duration-fast)]"
                   >
                     <p className="text-[12px] font-medium text-ink-subtle">
@@ -790,7 +763,7 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                       {g.title}
                     </h3>
                     <p className="text-[13px] text-ink-muted mt-1.5 line-clamp-2 break-words">{g.summary}</p>
-                  </button>
+                  </SiteLink>
                 ))}
               </div>
             </section>

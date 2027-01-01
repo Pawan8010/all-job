@@ -1,3 +1,4 @@
+import { SiteLink } from './SiteLink';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { GUIDES, GUIDE_BY_SLUG } from '../data/guides';
 import { TOOL_BY_SLUG } from '../data/catalog';
@@ -16,9 +17,9 @@ export function GuidesPage({ currentPath, onNavigate }: GuidesPageProps) {
     return (
       <div className="max-w-[1160px] mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <nav aria-label="Breadcrumb" className="text-xs text-ink-subtle flex items-center gap-2 mb-6">
-          <button type="button" onClick={() => onNavigate('/')} className="hover:text-ink cursor-pointer">Home</button>
+          <SiteLink to="/" onNavigate={onNavigate} className="hover:text-ink cursor-pointer">Home</SiteLink>
           <span>/</span>
-          <button type="button" onClick={() => onNavigate('/guides')} className="hover:text-ink cursor-pointer">Guides</button>
+          <SiteLink to="/guides" onNavigate={onNavigate} className="hover:text-ink cursor-pointer">Guides</SiteLink>
           <span>/</span>
           <span className="text-ink-muted truncate">{article.title}</span>
         </nav>
@@ -73,26 +74,22 @@ export function GuidesPage({ currentPath, onNavigate }: GuidesPageProps) {
                   const t = TOOL_BY_SLUG.get(slug);
                   if (!t) return null;
                   return (
-                    <button
+                    <SiteLink to={t.slug} onNavigate={onNavigate}
                       key={slug}
-                      type="button"
-                      onClick={() => onNavigate(t.slug)}
                       className="min-h-[40px] px-4 rounded-lg border border-line bg-surface hover:border-accent text-sm font-medium text-ink inline-flex items-center gap-2 cursor-pointer"
                     >
                       {t.title} <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                    </SiteLink>
                   );
                 })}
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('/guides')}
+            <SiteLink to="/guides" onNavigate={onNavigate}
               className="mt-8 inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" /> Back to all guides
-            </button>
+            </SiteLink>
           </article>
 
           <AdSlot placement="sidebar" pathname={currentPath} />
@@ -124,10 +121,8 @@ export function GuidesPage({ currentPath, onNavigate }: GuidesPageProps) {
 
       <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {GUIDES.map((g) => (
-          <button
+          <SiteLink to={g.slug} onNavigate={onNavigate}
             key={g.slug}
-            type="button"
-            onClick={() => onNavigate(g.slug)}
             className="text-left bg-surface border border-line hover:border-accent rounded-xl p-5 flex flex-col justify-between transition-colors cursor-pointer"
           >
             <div>
@@ -138,7 +133,7 @@ export function GuidesPage({ currentPath, onNavigate }: GuidesPageProps) {
               <p className="text-sm text-ink-muted mt-1.5 leading-relaxed">{g.summary}</p>
             </div>
             <span className="mt-4 text-xs font-medium text-accent-text">Read guide →</span>
-          </button>
+          </SiteLink>
         ))}
       </div>
 

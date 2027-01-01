@@ -2,7 +2,7 @@ export interface GuideArticle {
   slug: string;
   title: string;
   summary: string;
-  category: 'PDF' | 'Word' | 'Images' | 'Security' | 'OCR';
+  category: 'PDF' | 'Word' | 'Images' | 'Security' | 'OCR' | 'Money';
   readTime: string;
   relatedToolSlugs: string[];
   intro: string;
@@ -219,6 +219,99 @@ export const GUIDES: GuideArticle[] = [
     ],
     faqs: [
       { question: 'Is visual whiteout the same as redaction?', answer: 'No. Placing a white or black rectangle over text leaves the original text stream intact unless the page is flattened to raster pixels.' },
+    ],
+  },
+  {
+    slug: '/guides/how-to-compress-pdf-to-200kb',
+    title: 'How to Compress a PDF to 200 KB for Online Forms',
+    summary: 'Get a PDF under 200 KB, 100 KB or any limit for exam, job and government forms, and keep it readable.',
+    category: 'PDF',
+    readTime: '3 min read',
+    relatedToolSlugs: ['/compress-pdf-to-kb', '/split-pdf', '/compress-image-to-kb'],
+    intro: 'Many exam, job and government websites refuse files above a fixed size. A phone scan is often 3 to 10 MB, so it has to shrink a lot. These steps get it under the limit while keeping names, numbers and stamps readable.',
+    steps: [
+      { heading: 'Check the exact limit', body: 'Read the form instructions. Some set a smallest size too, such as 50 KB to 200 KB. Aim a little under the upper limit.' },
+      { heading: 'Remove what is not needed', body: 'Delete blank or extra pages first. Fewer pages means more quality for each page that is left.' },
+      { heading: 'Choose the size and compress', body: 'Open Compress PDF to KB, pick 200 KB and press Compress PDF. Pictures are reduced first and text stays sharp when possible.' },
+      { heading: 'Zoom in and check', body: 'Open the new PDF and look at the smallest text, the photo and any stamp. If something is hard to read, scan again in better light, in black and white.' },
+    ],
+    commonErrors: [
+      'Scanning at 600 DPI makes a huge file. 150 to 200 DPI is enough for most forms.',
+      'Colour scans are larger. Use grayscale if the form allows it.',
+      'Compressing the same file again and again lowers quality. Always start from the original.',
+    ],
+    faqs: [
+      { question: 'Why does the website still reject my PDF?', answer: 'Check the other rules: file name, number of pages, and whether the PDF has a password. Passwords must be removed first.' },
+      { question: 'Can a 20-page scan fit in 200 KB?', answer: 'That is only 10 KB a page, which is usually too little to read. Send fewer pages or ask whether you can upload them in parts.' },
+    ],
+  },
+  {
+    slug: '/guides/how-to-convert-heic-to-jpg',
+    title: 'How to Convert iPhone HEIC Photos to JPG',
+    summary: 'Open and upload iPhone photos anywhere by changing HEIC to JPG, and stop your iPhone from making HEIC files.',
+    category: 'Images',
+    readTime: '2 min read',
+    relatedToolSlugs: ['/heic-to-jpg', '/compress-image-to-kb', '/images-to-pdf'],
+    intro: 'iPhones save photos as HEIC to use less space. Many forms, older Windows computers and some apps cannot open them. Changing them to JPG fixes this.',
+    steps: [
+      { heading: 'Get the photos onto your device', body: 'Keep the original .heic files. You can do all of this on the iPhone itself, or copy the files to a computer.' },
+      { heading: 'Convert them', body: 'Open HEIC to JPG, select up to 30 photos and wait while they are converted on your device.' },
+      { heading: 'Download', body: 'Save one photo, or download all of them together in a ZIP.' },
+      { heading: 'Change the camera setting', body: 'To save JPG from now on, open Settings, Camera, Formats and choose Most Compatible.' },
+    ],
+    commonErrors: [
+      'Renaming photo.heic to photo.jpg does not convert it. The file must be changed by a converter.',
+      'JPG files are often larger than HEIC. Use Compress Image to KB if a form has a limit.',
+    ],
+    faqs: [
+      { question: 'Will I lose quality?', answer: 'A small amount that is hard to see. Choose PNG if you want no further loss, but the files are much larger.' },
+      { question: 'Are my photos uploaded?', answer: 'No. They are converted inside your browser.' },
+    ],
+  },
+  {
+    slug: '/guides/how-to-calculate-gst',
+    title: 'How to Calculate GST: Add, Remove and Split It',
+    summary: 'The simple formulas to add GST, take it out of a price, and split it into CGST, SGST or IGST, with examples.',
+    category: 'Money',
+    readTime: '3 min read',
+    relatedToolSlugs: ['/gst-calculator', '/invoice-generator', '/number-to-words'],
+    intro: 'You need only two formulas for GST: one to add it and one to take it out of a price that already includes it. Since 22 September 2025 the main rates are 5% and 18%, with 40% for some luxury and sin goods.',
+    steps: [
+      { heading: 'Add GST to a price', body: 'GST = price × rate ÷ 100. For ₹1,000 at 18%, the GST is ₹180 and the total is ₹1,180.' },
+      { heading: 'Remove GST from a total', body: 'Price before GST = total ÷ (1 + rate ÷ 100). For ₹1,180 at 18%, that is ₹1,180 ÷ 1.18 = ₹1,000.' },
+      { heading: 'Split the tax', body: 'If buyer and seller are in the same state, half is CGST and half is SGST: ₹90 and ₹90 here. If they are in different states, the full ₹180 is IGST.' },
+      { heading: 'Put it on the invoice', body: 'Show the price before GST, the rate, each tax amount and the total. Add the GSTIN and HSN or SAC codes where they are required.' },
+    ],
+    commonErrors: [
+      'Taking 18% off ₹1,180 gives ₹967.60, which is wrong. Divide by 1.18 instead.',
+      'Old lists still show 12% and 28%. Check the current rate for your item before you bill.',
+    ],
+    faqs: [
+      { question: 'Is GST charged before or after a discount?', answer: 'If the discount is shown on the invoice, GST is normally worked out on the price after the discount.' },
+      { question: 'Where can I check the rate for my product?', answer: 'Look up its HSN code on the official GST or CBIC website, or ask your accountant.' },
+    ],
+  },
+  {
+    slug: '/guides/how-to-merge-front-and-back-scans',
+    title: 'How to Combine Front and Back Scans into One PDF',
+    summary: 'Put double-sided pages in the right order when your scanner saves front sides and back sides as two files.',
+    category: 'PDF',
+    readTime: '2 min read',
+    relatedToolSlugs: ['/mix-pdf', '/remove-blank-pages', '/ocr-pdf'],
+    intro: 'Many scanners read only one side at a time. You end up with one PDF of pages 1, 3, 5 and another of pages 6, 4, 2. Mixing them puts every page back in order.',
+    steps: [
+      { heading: 'Scan all the front sides', body: 'Put the pile in the scanner and save the result as the first PDF.' },
+      { heading: 'Turn the whole pile over and scan again', body: 'Do not rearrange the sheets. The back sides will be saved last page first, which is fine.' },
+      { heading: 'Mix the two files', body: 'Open Mix PDF, add the front file first and the back file second. Tick "Reverse the second file" and press Mix PDFs.' },
+      { heading: 'Remove empty backs', body: 'If some sheets were printed on one side only, use Remove Blank Pages to clean up.' },
+    ],
+    commonErrors: [
+      'If both files have a different number of pages, a sheet was probably skipped. Count the pages before you mix.',
+      'If the order looks wrong, try again without the reverse option.',
+    ],
+    faqs: [
+      { question: 'What is the difference between Merge and Mix?', answer: 'Merge puts one file after the other. Mix takes one page from each file in turn.' },
+      { question: 'Can I mix more than two files?', answer: 'Yes. Pages are taken from every file in the order of your list.' },
     ],
   },
 ];

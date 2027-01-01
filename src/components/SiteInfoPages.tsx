@@ -1,3 +1,5 @@
+import { TOOL_CATALOG } from '../data/catalog';
+import { SiteLink } from './SiteLink';
 import { useState, type FormEvent } from 'react';
 import { Check, Copy, Mail, ShieldCheck } from 'lucide-react';
 import { SocialLinkButtons } from './SocialIcons';
@@ -28,7 +30,7 @@ export function AboutPage({ onNavigate }: SiteInfoPageProps) {
             What we offer
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
-            Our catalog brings together 70 focused tools under one clean interface: PDF merging, splitting, compression, rotation, organization, annotation, signing, watermarking, encryption, Word/Excel/PowerPoint conversion, image resizing and format conversion, resume and invoice builders, calculators, text utilities, and optional AI document helpers.
+            Our catalog brings together {TOOL_CATALOG.length} focused tools under one clean interface: PDF merging, splitting, compression, rotation, organization, annotation, signing, watermarking, encryption, Word/Excel/PowerPoint conversion, image resizing and format conversion, resume and invoice builders, calculators, text utilities, and optional AI document helpers.
           </p>
         </section>
 
@@ -64,41 +66,31 @@ export function AboutPage({ onNavigate }: SiteInfoPageProps) {
             Explore more
           </h2>
           <div className="mt-3 flex flex-wrap gap-3 text-[14px] font-medium">
-            <button
-              type="button"
-              onClick={() => onNavigate('/tools')}
+            <SiteLink to="/tools" onNavigate={onNavigate}
               className="px-4 py-2 rounded-lg bg-[#C23824] hover:bg-[#A52E1D] text-white cursor-pointer transition-colors"
             >
               Browse all tools
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/guides')}
+            </SiteLink>
+            <SiteLink to="/guides" onNavigate={onNavigate}
               className="px-4 py-2 rounded-lg border border-line text-ink hover:bg-surface-muted cursor-pointer transition-colors"
             >
               Helpful guides
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/privacy')}
+            </SiteLink>
+            <SiteLink to="/privacy" onNavigate={onNavigate}
               className="px-4 py-2 rounded-lg border border-line text-ink hover:bg-surface-muted cursor-pointer transition-colors"
             >
               Privacy policy
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/terms')}
+            </SiteLink>
+            <SiteLink to="/terms" onNavigate={onNavigate}
               className="px-4 py-2 rounded-lg border border-line text-ink hover:bg-surface-muted cursor-pointer transition-colors"
             >
               Terms of service
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/contact')}
+            </SiteLink>
+            <SiteLink to="/contact" onNavigate={onNavigate}
               className="px-4 py-2 rounded-lg border border-line text-ink hover:bg-surface-muted cursor-pointer transition-colors"
             >
               Contact us
-            </button>
+            </SiteLink>
           </div>
           <div className="mt-5 pt-4 border-t border-line">
             <p className="text-[13px] font-medium text-ink-subtle mb-3">Connect with {OWNER_NAME}</p>
@@ -295,18 +287,18 @@ export function ContactPage({ onNavigate }: SiteInfoPageProps) {
       </form>
 
       <div className="mt-8 pt-6 border-t border-line flex flex-wrap gap-4 text-[14px] text-ink-muted">
-        <button type="button" onClick={() => onNavigate('/about')} className="hover:text-ink hover:underline cursor-pointer">
+        <SiteLink to="/about" onNavigate={onNavigate} className="hover:text-ink hover:underline cursor-pointer">
           About us
-        </button>
-        <button type="button" onClick={() => onNavigate('/privacy')} className="hover:text-ink hover:underline cursor-pointer">
+        </SiteLink>
+        <SiteLink to="/privacy" onNavigate={onNavigate} className="hover:text-ink hover:underline cursor-pointer">
           Privacy policy
-        </button>
-        <button type="button" onClick={() => onNavigate('/terms')} className="hover:text-ink hover:underline cursor-pointer">
+        </SiteLink>
+        <SiteLink to="/terms" onNavigate={onNavigate} className="hover:text-ink hover:underline cursor-pointer">
           Terms of service
-        </button>
-        <button type="button" onClick={() => onNavigate('/guides')} className="hover:text-ink hover:underline cursor-pointer">
+        </SiteLink>
+        <SiteLink to="/guides" onNavigate={onNavigate} className="hover:text-ink hover:underline cursor-pointer">
           Helpful guides
-        </button>
+        </SiteLink>
       </div>
     </article>
   );
@@ -321,13 +313,11 @@ export function TermsPage({ onNavigate }: SiteInfoPageProps) {
       </h1>
       <p className="text-[16px] leading-[1.65] text-ink-muted mt-4">
         By accessing or using AmchiPDF (<span className="text-ink font-medium">amchi.novesta.online</span>), you agree to these terms. Please read them carefully alongside our{' '}
-        <button
-          type="button"
-          onClick={() => onNavigate('/privacy')}
+        <SiteLink to="/privacy" onNavigate={onNavigate}
           className="text-ink underline underline-offset-4 cursor-pointer"
         >
           Privacy policy
-        </button>
+        </SiteLink>
         .
       </p>
 
@@ -378,13 +368,11 @@ export function TermsPage({ onNavigate }: SiteInfoPageProps) {
           <h2 className="font-display text-xl font-semibold text-ink">7. Changes & contact</h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
             We may update these terms as new tools or legal requirements emerge. Continued use after updates constitutes acceptance. Questions about these terms can be sent via our{' '}
-            <button
-              type="button"
-              onClick={() => onNavigate('/contact')}
+            <SiteLink to="/contact" onNavigate={onNavigate}
               className="text-ink underline underline-offset-4 cursor-pointer"
             >
               Contact page
-            </button>{' '}
+            </SiteLink>{' '}
             or to <a href={`mailto:${SUPPORT_EMAIL}`} className="text-ink underline underline-offset-4">{SUPPORT_EMAIL}</a>. AmchiPDF is operated by {OWNER_NAME} ({OWNER_LOCATION}).
           </p>
         </section>

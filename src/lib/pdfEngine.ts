@@ -7,7 +7,7 @@ import { drawText, prepareText, textWidth } from './pdfText';
 // Lazily configure pdfjs-dist in browser with local Vite-bundled worker (no external CDN)
 let pdfjsPromise: Promise<typeof import('pdfjs-dist')> | null = null;
 
-async function getPdfJs() {
+export async function getPdfJs() {
   if (!pdfjsPromise) {
     pdfjsPromise = (async () => {
       const [pdfjs, workerModule] = await Promise.all([

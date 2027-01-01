@@ -235,6 +235,12 @@
 }
 
 @layer base {
+  /* Links that replaced buttons keep the way buttons lay out their content. */
+  a[data-site-link] {
+    display: inline-block;
+    text-align: center;
+  }
+
   html {
     font-family: var(--font-sans);
     background-color: var(--amchi-canvas);

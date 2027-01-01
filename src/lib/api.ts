@@ -7,6 +7,8 @@ export interface PublicSiteConfig {
     tagline: string;
     supportEmail: string;
   };
+  /** Empty when the owner has not set up GIF search. */
+  giphyApiKey?: string;
   tools: Record<string, boolean>;
   guides: Record<string, boolean>;
   limits: {

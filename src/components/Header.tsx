@@ -57,6 +57,7 @@ const CONVERT_FROM_PDF: NavToolItem[] = [
 ];
 
 const BUSINESS_UTILITIES: NavToolItem[] = [
+  { id: 'gif-memes', path: '/gif-memes', label: 'GIFs and Memes', product: 'image' },
   { id: 'gst-calculator', path: '/gst-calculator', label: 'GST Calculator', product: 'tools' },
   { id: 'sip-calculator', path: '/sip-calculator', label: 'SIP Calculator', product: 'tools' },
   { id: 'unit-converter', path: '/unit-converter', label: 'Unit Converter', product: 'tools' },

@@ -1,3 +1,4 @@
+import { SiteLink } from '../SiteLink';
 import { useState } from 'react';
 import { AlertTriangle, Download, ShieldCheck, Trash2 } from 'lucide-react';
 import { FileDropzone } from '../FileDropzone';
@@ -236,20 +237,16 @@ export function QuickPdfTools({
           </div>
           {onNavigate && (
             <div className="flex flex-wrap gap-2 pl-6">
-              <button
-                type="button"
-                onClick={() => onNavigate('/pdf-to-text')}
+              <SiteLink to="/pdf-to-text" onNavigate={onNavigate}
                 className="px-3 py-1.5 rounded-lg bg-white border border-[#e6c97a] text-[#6b3f04] font-semibold hover:bg-[#faf0d2] cursor-pointer"
               >
                 Open PDF to Text
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('/ai-summarizer')}
+              </SiteLink>
+              <SiteLink to="/ai-summarizer" onNavigate={onNavigate}
                 className="px-3 py-1.5 rounded-lg bg-white border border-[#e6c97a] text-[#6b3f04] font-semibold hover:bg-[#faf0d2] cursor-pointer"
               >
                 Open AI Summarizer
-              </button>
+              </SiteLink>
             </div>
           )}
         </div>

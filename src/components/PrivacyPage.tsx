@@ -1,3 +1,4 @@
+import { SiteLink } from './SiteLink';
 interface PrivacyPageProps {
   onNavigate?: (path: string) => void;
 }
@@ -61,6 +62,15 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
 
         <section className="py-6">
           <h2 className="font-display text-xl font-semibold text-ink">
+            GIF search
+          </h2>
+          <p className="text-[15px] text-ink-muted mt-2 leading-relaxed">
+            When GIF search is switched on and you search on the GIFs and Memes page, your search words and IP address go to GIPHY, which also serves the GIFs. Nothing is sent until you press Search. Making memes and GIFs from your own files does not use GIPHY.
+          </p>
+        </section>
+
+        <section className="py-6">
+          <h2 className="font-display text-xl font-semibold text-ink">
             6. Advertising, Google AdSense & third-party cookies
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
@@ -103,13 +113,11 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
             </a>{' '}
             or visit our{' '}
             {onNavigate ? (
-              <button
-                type="button"
-                onClick={() => onNavigate('/contact')}
+              <SiteLink to="/contact" onNavigate={onNavigate}
                 className="text-ink underline underline-offset-4 cursor-pointer"
               >
                 Contact page
-              </button>
+              </SiteLink>
             ) : (
               <a href="/contact" className="text-ink underline underline-offset-4">
                 Contact page
@@ -117,13 +125,11 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
             )}
             . Please also review our{' '}
             {onNavigate ? (
-              <button
-                type="button"
-                onClick={() => onNavigate('/terms')}
+              <SiteLink to="/terms" onNavigate={onNavigate}
                 className="text-ink underline underline-offset-4 cursor-pointer"
               >
                 Terms of service
-              </button>
+              </SiteLink>
             ) : (
               <a href="/terms" className="text-ink underline underline-offset-4">
                 Terms of service

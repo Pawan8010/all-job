@@ -1,3 +1,4 @@
+import { SiteLink } from './SiteLink';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
@@ -87,12 +88,12 @@ const FILTER_CATEGORIES: FilterCategory[] = [
   {
     key: 'organize',
     label: 'Organize PDF',
-    toolIds: ['merge-pdf', 'split-pdf', 'remove-pages', 'extract-pages', 'organize-pdf'],
+    toolIds: ['merge-pdf', 'split-pdf', 'remove-pages', 'extract-pages', 'organize-pdf', 'mix-pdf', 'remove-blank-pages', 'pages-per-sheet'],
   },
   {
     key: 'optimize',
     label: 'Optimize PDF',
-    toolIds: ['compress-pdf', 'grayscale-pdf', 'flatten-pdf', 'pdf-metadata'],
+    toolIds: ['compress-pdf', 'compress-pdf-to-kb', 'resize-pdf', 'repair-pdf', 'grayscale-pdf', 'flatten-pdf', 'pdf-metadata'],
   },
   {
     key: 'convert',
@@ -106,6 +107,7 @@ const FILTER_CATEGORIES: FilterCategory[] = [
       'excel-to-pdf',
       'pdf-to-jpg',
       'pdf-to-png',
+      'extract-images-from-pdf',
       'jpg-to-pdf',
       'png-to-pdf',
       'images-to-pdf',
@@ -117,7 +119,7 @@ const FILTER_CATEGORIES: FilterCategory[] = [
   {
     key: 'edit',
     label: 'Edit PDF',
-    toolIds: ['edit-pdf', 'rotate-pdf', 'crop-pdf', 'page-numbers', 'watermark-pdf', 'compare-pdf'],
+    toolIds: ['edit-pdf', 'rotate-pdf', 'crop-pdf', 'page-numbers', 'watermark-pdf', 'header-footer-pdf', 'fill-pdf-form', 'compare-pdf'],
   },
   {
     key: 'security',
@@ -136,6 +138,10 @@ const FILTER_CATEGORIES: FilterCategory[] = [
       'compress-image-to-kb',
       'image-resizer',
       'bulk-image-resizer',
+      'gif-memes',
+      'meme-generator',
+      'gif-maker',
+      'video-to-gif',
       'heic-to-jpg',
       'svg-to-png',
       'image-color-picker',
@@ -201,6 +207,8 @@ const ALL_PRIORITY_ORDER: string[] = [
   'merge-pdf',
   'split-pdf',
   'compress-pdf',
+  'compress-pdf-to-kb',
+  'resize-pdf',
   'pdf-to-word',
   'pdf-to-powerpoint',
   'pdf-to-excel',
@@ -278,6 +286,17 @@ const ALL_PRIORITY_ORDER: string[] = [
   'encoder-decoder',
   'qr-code-scanner',
   'barcode-generator',
+  'gif-memes',
+  'meme-generator',
+  'gif-maker',
+  'video-to-gif',
+  'fill-pdf-form',
+  'repair-pdf',
+  'extract-images-from-pdf',
+  'header-footer-pdf',
+  'pages-per-sheet',
+  'remove-blank-pages',
+  'mix-pdf',
 ];
 
 function RevealBlock({
@@ -341,9 +360,9 @@ function ToolCard({
     <div
       className={`group relative bg-surface border border-line rounded-[10px] p-5 min-h-[158px] flex flex-col transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md ${cls.hoverBorder}`}
     >
-      <button
-        type="button"
-        onClick={() => onOpen(tool.slug)}
+      <SiteLink
+        to={tool.slug}
+        onNavigate={onOpen}
         className="text-left flex flex-col flex-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-[6px]"
       >
         <div className="flex items-start justify-between gap-2 mb-3.5">
@@ -358,7 +377,7 @@ function ToolCard({
         <p className="text-[12.5px] text-ink-muted leading-[1.48] mt-1.5 line-clamp-2">
           {tool.description}
         </p>
-      </button>
+      </SiteLink>
 
       <button
         type="button"
@@ -733,15 +752,13 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
                   <span>Pinned:</span>
                 </span>
                 {savedFavoriteTools.slice(0, 5).map((tool) => (
-                  <button
+                  <SiteLink to={tool.slug} onNavigate={onNavigate}
                     key={`fav-${tool.id}`}
-                    type="button"
-                    onClick={() => onNavigate(tool.slug)}
                     className="min-h-[32px] px-2.5 rounded-[7px] bg-surface border border-line hover:border-line-strong inline-flex items-center gap-1.5 font-semibold text-ink cursor-pointer transition-colors whitespace-nowrap"
                   >
                     <ToolIconBadge toolId={tool.id} product={tool.product} size="xs" />
                     <span>{tool.title}</span>
-                  </button>
+                  </SiteLink>
                 ))}
               </div>
             )}
@@ -749,14 +766,12 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-ink-subtle whitespace-nowrap">Recent:</span>
                 {savedRecentTools.slice(0, 5).map((tool) => (
-                  <button
+                  <SiteLink to={tool.slug} onNavigate={onNavigate}
                     key={`rec-${tool.id}`}
-                    type="button"
-                    onClick={() => onNavigate(tool.slug)}
                     className="text-ink-muted hover:text-accent-text hover:underline underline-offset-4 font-medium cursor-pointer transition-colors whitespace-nowrap"
                   >
                     {tool.title}
-                  </button>
+                  </SiteLink>
                 ))}
               </div>
             )}
@@ -836,14 +851,12 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
                   Summarize notes, rewrite drafts, or browse 64 AI tools and coding CLIs.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('/ai-directory')}
+              <SiteLink to="/ai-directory" onNavigate={onNavigate}
                 className="self-start sm:self-auto text-[13.5px] font-semibold text-accent-text hover:underline inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
               >
                 <span>Open AI Directory</span>
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </SiteLink>
             </div>
             <QuickAiBar onNavigate={onNavigate} />
           </div>
@@ -882,21 +895,17 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               {AMCHI_SUITE_LINKS.map((suite) => (
-                <button
+                <SiteLink to={suite.path} onNavigate={onNavigate}
                   key={suite.path}
-                  type="button"
-                  onClick={() => onNavigate(suite.path)}
                   className="group inline-flex items-center gap-2 px-3.5 py-2.5 rounded-[10px] bg-surface border border-line hover:border-line-strong hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <AmchiLogo product={suite.brand} size="sm" iconOnly />
                   <span className="font-display text-[13.5px] font-bold text-ink group-hover:text-accent-text transition-colors">
                     {suite.label}
                   </span>
-                </button>
+                </SiteLink>
               ))}
-              <button
-                type="button"
-                onClick={() => onNavigate('/google-workspace')}
+              <SiteLink to="/google-workspace" onNavigate={onNavigate}
                 className="group inline-flex items-center gap-2 px-3.5 py-2.5 rounded-[10px] bg-surface border border-line hover:border-line-strong hover:-translate-y-0.5 hover:shadow-sm transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span className="w-7 h-7 rounded-[8px] bg-surface-raised border border-line inline-flex items-center justify-center shrink-0">
@@ -905,7 +914,7 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
                 <span className="font-display text-[13.5px] font-bold text-ink group-hover:text-accent-text transition-colors">
                   Google Drive
                 </span>
-              </button>
+              </SiteLink>
             </div>
           </section>
         </RevealBlock>

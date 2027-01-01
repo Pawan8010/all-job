@@ -1,3 +1,4 @@
+import { SiteLink } from './SiteLink';
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -93,6 +94,11 @@ const ALIAS_HINTS: Record<string, string[]> = {
   barcode: ['barcode-generator'],
   tax: ['gst-calculator'],
   iphone: ['heic-to-jpg'],
+  meme: ['gif-memes', 'meme-generator'],
+  gif: ['gif-maker', 'video-to-gif', 'gif-memes'],
+  video: ['video-to-gif'],
+  form: ['fill-pdf-form'],
+  corrupt: ['repair-pdf'],
   cheque: ['number-to-words'],
   marks: ['cgpa-to-percentage', 'percentage-calculator'],
   date: ['days-calculator', 'age-calculator'],
@@ -423,10 +429,8 @@ export function NotFoundPage({
             ) : (
               <div className="divide-y divide-line border border-line rounded-[var(--radius-control)] bg-surface overflow-hidden">
                 {searchResults.map((tool) => (
-                  <button
+                  <SiteLink to={tool.slug} onNavigate={onNavigate}
                     key={tool.id}
-                    type="button"
-                    onClick={() => onNavigate(tool.slug)}
                     className="w-full px-4 py-3 text-left flex items-center gap-3 hover:bg-surface-raised transition-colors cursor-pointer"
                   >
                     <ToolIconBadge toolId={tool.id} product={tool.product} size="sm" />
@@ -437,7 +441,7 @@ export function NotFoundPage({
                       <p className="text-[12.5px] text-ink-muted truncate">{tool.description}</p>
                     </div>
                     <ArrowRight className="w-4 h-4 text-ink-subtle shrink-0" />
-                  </button>
+                  </SiteLink>
                 ))}
               </div>
             )}
@@ -446,22 +450,18 @@ export function NotFoundPage({
 
         {/* Primary Recovery Actions */}
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('/')}
+          <SiteLink to="/" onNavigate={onNavigate}
             className="min-h-[44px] px-5 rounded-[var(--radius-control)] bg-accent hover:bg-accent-hover text-on-accent text-[14px] font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
           >
             <Home className="w-4 h-4" />
             <span>Back to homepage</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('/tools')}
+          </SiteLink>
+          <SiteLink to="/tools" onNavigate={onNavigate}
             className="min-h-[44px] px-5 rounded-[var(--radius-control)] border border-line-strong bg-surface hover:bg-surface-raised text-ink text-[14px] font-semibold inline-flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors"
           >
             <LayoutGrid className="w-4 h-4" />
             <span>Browse all {TOOL_CATALOG.length} tools</span>
-          </button>
+          </SiteLink>
           <button
             type="button"
             onClick={handleGoBack}
@@ -486,10 +486,8 @@ export function NotFoundPage({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {suggestions.map((item) => (
-              <button
+              <SiteLink to={item.slug} onNavigate={onNavigate}
                 key={item.slug}
-                type="button"
-                onClick={() => onNavigate(item.slug)}
                 className="group text-left bg-surface border border-line hover:border-accent rounded-[var(--radius-control)] p-4 flex flex-col justify-between transition-colors cursor-pointer"
               >
                 <div>
@@ -511,7 +509,7 @@ export function NotFoundPage({
                 <span className="mt-3 text-[12.5px] font-semibold text-accent-text inline-flex items-center gap-1">
                   Open <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </span>
-              </button>
+              </SiteLink>
             ))}
           </div>
         </div>
@@ -526,23 +524,19 @@ export function NotFoundPage({
               Fast, browser-first tools with no watermarks or account required.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('/tools')}
+          <SiteLink to="/tools" onNavigate={onNavigate}
             className="text-[13.5px] font-semibold text-accent-text hover:underline cursor-pointer self-start sm:self-auto"
           >
             View all {TOOL_CATALOG.length} tools &rarr;
-          </button>
+          </SiteLink>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {popularTools.map((tool) => {
             const cls = PRODUCT_CLASSES[tool.product];
             return (
-              <button
+              <SiteLink to={tool.slug} onNavigate={onNavigate}
                 key={tool.id}
-                type="button"
-                onClick={() => onNavigate(tool.slug)}
                 className={`group text-left bg-surface border border-line rounded-[var(--radius-control)] p-4 flex items-center gap-3.5 transition-all hover:shadow-[var(--shadow-1)]/60 cursor-pointer ${cls.hoverBorder}`}
               >
                 <ToolIconBadge toolId={tool.id} product={tool.product} size="md" />
@@ -553,34 +547,28 @@ export function NotFoundPage({
                   <p className="text-[12.5px] text-ink-muted line-clamp-1 mt-0.5">{tool.description}</p>
                 </div>
                 <ArrowRight className="w-4 h-4 text-ink-subtle shrink-0 group-hover:text-accent-text group-hover:translate-x-0.5 transition-all" />
-              </button>
+              </SiteLink>
             );
           })}
         </div>
 
         {/* Helpful Secondary Destinations */}
         <div className="mt-8 pt-6 border-t border-line flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13.5px] text-ink-muted">
-          <button
-            type="button"
-            onClick={() => onNavigate('/pdf-tools')}
+          <SiteLink to="/pdf-tools" onNavigate={onNavigate}
             className="inline-flex items-center gap-1.5 hover:text-ink cursor-pointer"
           >
             <LayoutGrid className="w-3.5 h-3.5" /> PDF Suite
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('/image-tools')}
+          </SiteLink>
+          <SiteLink to="/image-tools" onNavigate={onNavigate}
             className="inline-flex items-center gap-1.5 hover:text-ink cursor-pointer"
           >
             <LayoutGrid className="w-3.5 h-3.5" /> Image Studio
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('/guides')}
+          </SiteLink>
+          <SiteLink to="/guides" onNavigate={onNavigate}
             className="inline-flex items-center gap-1.5 hover:text-ink cursor-pointer"
           >
             <BookOpen className="w-3.5 h-3.5" /> Helpful Guides
-          </button>
+          </SiteLink>
           <button
             type="button"
             onClick={() => onNavigate('/diagnostics')}
@@ -588,13 +576,11 @@ export function NotFoundPage({
           >
             <Wrench className="w-3.5 h-3.5" /> System Status
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('/privacy')}
+          <SiteLink to="/privacy" onNavigate={onNavigate}
             className="inline-flex items-center gap-1.5 hover:text-ink cursor-pointer"
           >
             <ShieldCheck className="w-3.5 h-3.5" /> Privacy Policy
-          </button>
+          </SiteLink>
         </div>
       </div>
     </section>
@@ -640,14 +626,12 @@ export function DisabledToolPage({ tool, onNavigate, disabledTools }: DisabledTo
         </p>
 
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => onNavigate('/')}
+          <SiteLink to="/" onNavigate={onNavigate}
             className="min-h-[44px] px-5 rounded-[var(--radius-control)] bg-accent hover:bg-accent-hover text-on-accent text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
           >
             <Home className="w-4 h-4" />
             <span>Back to homepage</span>
-          </button>
+          </SiteLink>
           <button
             type="button"
             onClick={() => onNavigate('/diagnostics')}
@@ -666,10 +650,8 @@ export function DisabledToolPage({ tool, onNavigate, disabledTools }: DisabledTo
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {alternatives.map((alt) => (
-              <button
+              <SiteLink to={alt.slug} onNavigate={onNavigate}
                 key={alt.id}
-                type="button"
-                onClick={() => onNavigate(alt.slug)}
                 className="group text-left bg-surface border border-line hover:border-accent rounded-[var(--radius-control)] p-4 flex items-center gap-3.5 transition-colors cursor-pointer"
               >
                 <ToolIconBadge toolId={alt.id} product={alt.product} size="md" />
@@ -680,7 +662,7 @@ export function DisabledToolPage({ tool, onNavigate, disabledTools }: DisabledTo
                   <p className="text-[12.5px] text-ink-muted line-clamp-1">{alt.description}</p>
                 </div>
                 <ArrowRight className="w-4 h-4 text-ink-subtle shrink-0" />
-              </button>
+              </SiteLink>
             ))}
           </div>
         </div>

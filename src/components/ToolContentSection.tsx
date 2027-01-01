@@ -1,60 +1,14 @@
+import { getToolFaqs, getToolSteps } from '../lib/seo';
 import type { ToolDefinition } from '../data/catalog';
 
 interface ToolContentSectionProps {
   tool: ToolDefinition;
 }
 
-/**
- * Rich, policy-compliant contextual content rendered beneath the bottom tool banner.
- * Ensures every ad-bearing tool page includes clear "How to Use" steps and FAQs.
- */
-/** Tools where people type values instead of adding a file. */
-const TYPED_INPUT = new Set([
-  'age-calculator', 'emi-calculator', 'bmi-calculator', 'percentage-calculator', 'case-converter', 'text-diff-checker',
-  'word-counter', 'password-generator', 'qr-code-generator', 'barcode-generator', 'gst-calculator', 'sip-calculator',
-  'fd-calculator', 'discount-calculator', 'cgpa-to-percentage', 'days-calculator', 'unit-converter', 'number-to-words',
-  'encoder-decoder', 'typing-test',
-]);
-
+/** How-to steps and questions under each tool. The server sends the same text in the page source. */
 export function ToolContentSection({ tool }: ToolContentSectionProps) {
-  const isLocal = tool.execution === 'device';
-  const privacyLine = isLocal
-    ? `${tool.title} runs directly inside your browser memory. Your files and entries are not uploaded to a remote server.`
-    : `${tool.title} processes files securely over HTTPS and removes temporary files automatically after you download your result.`;
-
-  const steps = TYPED_INPUT.has(tool.id) ? [
-    { title: 'Enter your details', detail: `Type your values into ${tool.title} above.` },
-    { title: 'Adjust the options', detail: 'Change any setting and the result updates straight away.' },
-    { title: 'Use your result', detail: 'Read, copy or save the result. There is nothing to install and no sign-up.' },
-  ] : [
-    {
-      title: 'Add your file or input',
-      detail: `Choose or drag your file into the ${tool.title} workspace above. All controls stay clear of ads to prevent accidental clicks.`,
-    },
-    {
-      title: 'Configure your options',
-      detail: `Review the settings shown in the workspace to match the exact output format, size, or layout you need.`,
-    },
-    {
-      title: 'Process and download',
-      detail: `Run ${tool.title} and save your finished document immediately with zero watermarks and no forced sign-up.`,
-    },
-  ];
-
-  const faqs = [
-    {
-      question: `Is ${tool.title} free to use without watermarks?`,
-      answer: `Yes. ${tool.title} is completely free on desktop and mobile with no watermarks, subscriptions, or paywalls.`,
-    },
-    {
-      question: `Are my documents kept private when using ${tool.title}?`,
-      answer: privacyLine,
-    },
-    {
-      question: `What does ${tool.title} do?`,
-      answer: tool.description,
-    },
-  ];
+  const steps = getToolSteps(tool);
+  const faqs = getToolFaqs(tool);
 
   return (
     <section
