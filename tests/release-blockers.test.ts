@@ -13,6 +13,7 @@ import {
   protectPdfWithQpdf,
   unlockPdfWithQpdf,
 } from '../server/converters.ts';
+import { getActiveProcessingCount, runWithConcurrencyLimit } from '../server/jobs.ts';
 import { inspectZipSafety } from '../server/security.ts';
 import { AD_SLOTS, canShowAd, isAdTestHost } from '../src/config/adsConfig.ts';
 import { createSamplePdf } from '../src/lib/pdfEngine.ts';
@@ -55,6 +56,45 @@ describe('ZIP safety', () => {
 
   it('rejects an archive with no central directory', () => {
     expect(inspectZipSafety(Buffer.from([0x50, 0x4b, 3, 4])).safe).toBe(false);
+  });
+});
+
+describe('conversion queue', () => {
+  afterEach(() => vi.useRealTimers());
+  const start = (count: number) => {
+    const finish: Array<() => void> = [];
+    const order: number[] = [];
+    const results = Array.from({ length: count }, (_, i) =>
+      runWithConcurrencyLimit(() => {
+        order.push(i);
+        return new Promise<number>((resolve) => finish.push(() => resolve(i)));
+      }).catch((err: { code: string }) => err.code)
+    );
+    return { finish, order, results };
+  };
+
+  it('runs 3 at once, queues 12 in order and refuses the rest', async () => {
+    const { finish, order, results } = start(16);
+    expect(await results[15]).toBe('QUEUE_BUSY');
+    expect(order).toEqual([0, 1, 2]);
+    for (let i = 0; i < 15; i += 1) {
+      expect(getActiveProcessingCount()).toBeLessThanOrEqual(3);
+      finish[i]();
+      await results[i];
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    expect(order).toEqual(Array.from({ length: 15 }, (_, i) => i));
+    expect(getActiveProcessingCount()).toBe(0);
+  });
+
+  it('stops waiting after 25 seconds and frees every slot', async () => {
+    vi.useFakeTimers();
+    const { finish, results } = start(4);
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(await results[3]).toBe('QUEUE_BUSY');
+    finish.forEach((done) => done());
+    await Promise.all(results);
+    expect(getActiveProcessingCount()).toBe(0);
   });
 });
 

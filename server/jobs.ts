@@ -51,18 +51,45 @@ export function canAcceptProcessingJob(): boolean {
   return activeProcessing < maxConcurrent;
 }
 
+// Uploads are held in memory, so the line is short. The wait plus the longest conversion
+// (90s OCR) stays under the 120s proxy timeout.
+const MAX_WAITING = 12;
+const MAX_WAIT_MS = 25_000;
+const waiting: Array<() => void> = [];
+
+function queueBusyError(): Error {
+  return Object.assign(new Error('Processing queue is busy. Please retry in a moment.'), {
+    code: 'QUEUE_BUSY',
+    status: 429,
+  });
+}
+
+/** Resolves once a running job hands over its slot, in arrival order. */
+function waitForSlot(): Promise<void> {
+  if (waiting.length >= MAX_WAITING) return Promise.reject(queueBusyError());
+  return new Promise((resolve, reject) => {
+    const start = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      waiting.splice(waiting.indexOf(start), 1);
+      reject(queueBusyError());
+    }, MAX_WAIT_MS);
+    waiting.push(start);
+  });
+}
+
 export async function runWithConcurrencyLimit<T>(fn: () => Promise<T>): Promise<T> {
-  if (!canAcceptProcessingJob()) {
-    const err = new Error('Processing queue is busy. Please retry in a moment.');
-    (err as Error & { code?: string; status?: number }).code = 'QUEUE_BUSY';
-    (err as Error & { code?: string; status?: number }).status = 429;
-    throw err;
-  }
-  activeProcessing += 1;
+  if (canAcceptProcessingJob() && waiting.length === 0) activeProcessing += 1;
+  else await waitForSlot();
   try {
     return await fn();
   } finally {
-    activeProcessing = Math.max(0, activeProcessing - 1);
+    // Pass the slot straight to the next in line; only free it when nobody is waiting.
+    const next = waiting.shift();
+    if (next) next();
+    else activeProcessing -= 1;
   }
 }
 
