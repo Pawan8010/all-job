@@ -172,6 +172,15 @@ const PRESET_MAP: Record<CompressionPreset, string> = {
   printer: '/printer',
 };
 
+/**
+ * Runs Ghostscript and throws unless it processed at least one real page. For unreadable
+ * input it exits 0 and writes a blank page, which would otherwise look like success.
+ */
+async function runGhostscript(binary: string, args: string[], timeout: number): Promise<void> {
+  const { stdout, stderr } = await execFileAsync(binary, args, { timeout, maxBuffer: 1024 * 1024 * 4 });
+  if (!/Processing pages \d+ through \d+/.test(`${stdout}${stderr}`)) throw new Error('Ghostscript found no pages.');
+}
+
 export async function compressPdfWithGhostscript(
   inputPdf: Buffer,
   preset: CompressionPreset
@@ -192,20 +201,19 @@ export async function compressPdfWithGhostscript(
   try {
     await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
     try {
-      await execFileAsync(
+      await runGhostscript(
         caps.ghostscript.binary,
         [
           '-sDEVICE=pdfwrite',
           '-dCompatibilityLevel=1.4',
           `-dPDFSETTINGS=${PRESET_MAP[preset]}`,
           '-dNOPAUSE',
-          '-dQUIET',
           '-dBATCH',
           '-dSAFER',
           `-sOutputFile=${outputPath}`,
           inputPath,
         ],
-        { timeout: 45_000, maxBuffer: 1024 * 1024 * 2 }
+        45_000
       );
     } catch {
       throw new DocumentProcessingError(
@@ -545,11 +553,19 @@ export async function ocrPdfWithOcrmypdf(inputPdf: Buffer, lang = 'eng'): Promis
 
   try {
     await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
-    await execFileAsync(
-      caps.ocrmypdf.binary,
-      ['--skip-text', '--language', safeLang, inputPath, outputPath],
-      { timeout: 90_000, maxBuffer: 1024 * 1024 * 4 }
-    );
+    try {
+      await execFileAsync(
+        caps.ocrmypdf.binary,
+        ['--skip-text', '--language', safeLang, inputPath, outputPath],
+        { timeout: 90_000, maxBuffer: 1024 * 1024 * 4 }
+      );
+    } catch (err) {
+      // OCRmyPDF exit codes: 2 = unreadable input, 8 = encrypted input.
+      const { code } = err as { code?: number | string };
+      if (code === 8) throw new DocumentProcessingError('This PDF is password-protected. Unlock it first, then try again.');
+      if (code === 2) throw new DocumentProcessingError('This PDF appears damaged and could not be read.');
+      throw err;
+    }
     const out = await fs.readFile(outputPath);
     if (out.length < 16 || out.subarray(0, 5).toString('ascii') !== '%PDF-') {
       throw new Error('OCR produced an invalid PDF output.');
@@ -930,13 +946,12 @@ export async function protectPdfWithFallback(
     try {
       await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
       try {
-        await execFileAsync(
+        await runGhostscript(
           caps.ghostscript.binary,
           [
             '-sDEVICE=pdfwrite',
             '-dCompatibilityLevel=1.4',
             '-dNOPAUSE',
-            '-dQUIET',
             '-dBATCH',
             '-dSAFER',
             '-dEncryptionR=3',
@@ -946,7 +961,7 @@ export async function protectPdfWithFallback(
             `-sOutputFile=${outputPath}`,
             inputPath,
           ],
-          { timeout: 30_000, maxBuffer: 1024 * 1024 * 2 }
+          30_000
         );
       } catch {
         throw new DocumentProcessingError(
@@ -990,20 +1005,19 @@ export async function unlockPdfWithFallback(
     try {
       await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
       try {
-        await execFileAsync(
+        await runGhostscript(
           caps.ghostscript.binary,
           [
             '-sDEVICE=pdfwrite',
             '-dCompatibilityLevel=1.4',
             '-dNOPAUSE',
-            '-dQUIET',
             '-dBATCH',
             '-dSAFER',
             `-sPDFPassword=${password}`,
             `-sOutputFile=${outputPath}`,
             inputPath,
           ],
-          { timeout: 30_000, maxBuffer: 1024 * 1024 * 2 }
+          30_000
         );
       } catch {
         throw new InvalidPasswordError('Incorrect password or this PDF could not be unlocked.');

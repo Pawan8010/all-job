@@ -8,6 +8,8 @@ import {
   DependencyMissingError,
   DocumentProcessingError,
   InvalidPasswordError,
+  compressPdfWithGhostscript,
+  ocrPdfWithOcrmypdf,
   protectPdfWithQpdf,
   unlockPdfWithQpdf,
 } from '../server/converters.ts';
@@ -108,6 +110,27 @@ describe('qpdf failures', () => {
     expect(String((wrong as Error).stack)).not.toContain(secret);
     expect((await unlockPdfWithQpdf(locked, 'right-password')).subarray(0, 5).toString()).toBe('%PDF-');
   });
+});
+
+// Need Ghostscript, OCRmyPDF and qpdf: run in the Docker image, skipped where they are missing.
+describe('damaged and locked files', () => {
+  const corrupt = Buffer.from('%PDF-1.7\nthis-is-corrupt-garbage');
+
+  it('compress rejects a damaged PDF instead of returning a blank page', async (ctx) => {
+    const err = await compressPdfWithGhostscript(corrupt, 'ebook').catch((e: unknown) => e);
+    if (err instanceof DependencyMissingError) return ctx.skip();
+    expect(err).toBeInstanceOf(DocumentProcessingError);
+    const good = await compressPdfWithGhostscript(Buffer.from(await createSamplePdf('Good')), 'ebook');
+    expect(good.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  it('OCR explains damaged and locked PDFs', async (ctx) => {
+    const err = await ocrPdfWithOcrmypdf(corrupt).catch((e: unknown) => e);
+    if (err instanceof DependencyMissingError) return ctx.skip();
+    expect(err).toBeInstanceOf(DocumentProcessingError);
+    const locked = await protectPdfWithQpdf(Buffer.from(await createSamplePdf('Lock')), 'right-password');
+    await expect(ocrPdfWithOcrmypdf(locked)).rejects.toThrow(/password-protected/);
+  }, 30_000);
 });
 
 // Needs at least one converter to be missing: skipped in the Docker image, which has them all.
