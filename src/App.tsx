@@ -204,7 +204,7 @@ function AppShell({
   }, []);
 
   useEffect(() => {
-    const domain = pubConfig?.branding.domain || 'amchi.novesta.online';
+    const domain = pubConfig?.branding.domain || 'amchipdf.novesta.online';
     const tool = TOOL_BY_SLUG.get(pathname);
     const knownRoute = isKnownAppRoute(pathname);
     const { title, description } = getPageMeta(pathname, knownRoute);

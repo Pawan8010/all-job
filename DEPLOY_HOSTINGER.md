@@ -1,8 +1,8 @@
-# Deploying AmchiPDF on Hostinger (`amchi.novesta.online`)
+# Deploying AmchiPDF on Hostinger (`amchipdf.novesta.online`)
 
 This guide covers both Hostinger Managed Node.js Hosting and Hostinger VPS (Docker + Nginx).
 
-> **Important DNS safety note:** When connecting `amchi.novesta.online`, create or edit **only** the `A` / `AAAA` / `CNAME` record for the `amchi` subdomain. Do **not** touch `MX`, `TXT` (SPF/DKIM/DMARC), or root domain email records.
+> **Important DNS safety note:** When connecting `amchipdf.novesta.online`, create or edit **only** the `A` / `AAAA` / `CNAME` record for the `amchipdf` subdomain. Do **not** touch `MX`, `TXT` (SPF/DKIM/DMARC), or root domain email records.
 
 ---
 
@@ -14,7 +14,7 @@ This guide covers both Hostinger Managed Node.js Hosting and Hostinger VPS (Dock
    - **Build command**: `npm run build`
    - **Start command**: `npm start`
 3. Configure Environment Variables in hPanel (never commit real secrets to Git):
-   - `PUBLIC_DOMAIN=amchi.novesta.online`
+   - `PUBLIC_DOMAIN=amchipdf.novesta.online`
    - `ADMIN_PASSWORD=<strong-unique-password-16+-chars>`
    - `MAX_UPLOAD_MB=25`
    - `JOB_TTL_MINUTES=15`
@@ -32,9 +32,9 @@ This guide covers both Hostinger Managed Node.js Hosting and Hostinger VPS (Dock
    ```bash
    sudo apt update && sudo apt install -y docker.io docker-compose-plugin nginx certbot python3-certbot-nginx
    ```
-3. Point DNS for `amchi.novesta.online`:
+3. Point DNS for `amchipdf.novesta.online`:
    - Type: `A`
-   - Name: `amchi`
+   - Name: `amchipdf`
    - Target: `<your-vps-ipv4>`
    - TTL: `300` (leave MX/SPF/DKIM records untouched)
 4. Clone the app to `/opt/amchipdf` and create `.env` from `.env.example`:
@@ -51,10 +51,10 @@ This guide covers both Hostinger Managed Node.js Hosting and Hostinger VPS (Dock
    ```
 6. Configure Nginx and HTTPS:
    ```bash
-   sudo cp nginx.conf.example /etc/nginx/sites-available/amchi.novesta.online
-   sudo ln -s /etc/nginx/sites-available/amchi.novesta.online /etc/nginx/sites-enabled/
+   sudo cp nginx.conf.example /etc/nginx/sites-available/amchipdf.novesta.online
+   sudo ln -s /etc/nginx/sites-available/amchipdf.novesta.online /etc/nginx/sites-enabled/
    sudo nginx -t && sudo systemctl reload nginx
-   sudo certbot --nginx -d amchi.novesta.online
+   sudo certbot --nginx -d amchipdf.novesta.online
    ```
 7. Enable firewall (SSH, HTTP, HTTPS only):
    ```bash
@@ -67,7 +67,7 @@ This guide covers both Hostinger Managed Node.js Hosting and Hostinger VPS (Dock
 
 ## Enabling Google AdSense After Approval
 
-1. Confirm live site serves HTTPS on `https://amchi.novesta.online/` with 10+ original guides and working tools.
+1. Confirm live site serves HTTPS on `https://amchipdf.novesta.online/` with 10+ original guides and working tools.
 2. Add your real publisher ID (`ca-pub-...`) and ad unit slot IDs via **Owner Admin → Ads** (`/admin/ads`) or `.env`.
 3. Set `ADSENSE_ENABLED=true`.
 4. Verify `/ads.txt` returns `google.com, pub-..., DIRECT, f08c47fec0942fa0`.

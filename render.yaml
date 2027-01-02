@@ -9,9 +9,13 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
+    domains:
+      - amchipdf.novesta.online
     envVars:
       - key: NODE_ENV
         value: production
+      - key: PUBLIC_DOMAIN
+        value: amchipdf.novesta.online
       # Render makes a strong password. Read it under Environment in the dashboard.
       - key: ADMIN_PASSWORD
         generateValue: true

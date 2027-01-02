@@ -68,7 +68,7 @@ export function renderPage(
   const setMeta = (html: string, attr: string, value: string) =>
     html.replace(new RegExp(`(<meta\\s+${attr}\\s+content=")[^"]*`, 'i'), (_m, start: string) => start + esc(value));
 
-  let html = template.replaceAll('https://amchi.novesta.online', () => o.origin);
+  let html = template.replaceAll('https://amchipdf.novesta.online', () => o.origin);
   html = html.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${esc(title)}</title>`);
   for (const attr of ['property="og:title"', 'name="twitter:title"']) html = setMeta(html, attr, title);
   for (const attr of ['name="description"', 'property="og:description"', 'name="twitter:description"']) html = setMeta(html, attr, description);

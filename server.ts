@@ -275,7 +275,7 @@ function resolvePublicOrigin(domain: string): string {
   if (cleanDomain) return `https://${cleanDomain}`;
   const envOrigin = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
   if (/^https?:\/\/[^/\s]+$/.test(envOrigin)) return envOrigin;
-  return 'https://amchi.novesta.online';
+  return 'https://amchipdf.novesta.online';
 }
 
 function checkUploadSize(req: Request, res: Response): boolean {
@@ -361,7 +361,7 @@ export function createApp() {
   });
 
   app.get('/robots.txt', (_req, res) => {
-    const domain = (getConfig().branding.domain || 'amchi.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
+    const domain = (getConfig().branding.domain || 'amchipdf.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
     const origin = resolvePublicOrigin(domain);
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -371,7 +371,7 @@ export function createApp() {
   });
 
   app.get('/sitemap.xml', (_req, res) => {
-    const domain = (getConfig().branding.domain || 'amchi.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
+    const domain = (getConfig().branding.domain || 'amchipdf.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
     const origin = resolvePublicOrigin(domain);
     const urls = PUBLIC_SITEMAP_PATHS.map((p) => `  <url><loc>${origin}${p}</loc></url>`).join('\n');
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');

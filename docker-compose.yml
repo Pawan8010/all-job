@@ -13,7 +13,7 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
-      - PUBLIC_DOMAIN=${PUBLIC_DOMAIN:-amchi.novesta.online}
+      - PUBLIC_DOMAIN=${PUBLIC_DOMAIN:-amchipdf.novesta.online}
       - JOB_TTL_MINUTES=${JOB_TTL_MINUTES:-15}
       - MAX_UPLOAD_MB=${MAX_UPLOAD_MB:-25}
       - RATE_LIMIT_PER_MIN=${RATE_LIMIT_PER_MIN:-30}

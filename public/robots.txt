@@ -8,4 +8,4 @@ Disallow: /signup
 Disallow: /login
 Disallow: /diagnostics
 
-Sitemap: https://amchi.novesta.online/sitemap.xml
+Sitemap: https://amchipdf.novesta.online/sitemap.xml

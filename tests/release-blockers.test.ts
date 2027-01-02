@@ -118,7 +118,7 @@ describe('ads', () => {
   });
 
   it('uses AdSense test mode everywhere except the live domain', () => {
-    const live = 'amchi.novesta.online';
+    const live = 'amchipdf.novesta.online';
     expect(isAdTestHost(live, live)).toBe(false);
     expect(isAdTestHost(`www.${live}`, live)).toBe(false);
     expect(isAdTestHost('localhost', live)).toBe(true);
