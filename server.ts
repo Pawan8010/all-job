@@ -54,7 +54,7 @@ import {
   sanitizeDownloadFilename,
 } from './server/security.ts';
 import { createAiRouter } from './server/aiRoutes.ts';
-import { renderPage } from './server/pageHtml.ts';
+import { renderPage, pickVerification } from './server/pageHtml.ts';
 import { TOOL_CATALOG } from './src/data/catalog.ts';
 import { GUIDES } from './src/data/guides.ts';
 import { PRODUCT_PAGES } from './src/data/productPages.ts';
@@ -141,8 +141,6 @@ const adminConfigPatchSchema = z.object({
     .optional(),
 });
 
-/** Google Search Console code for this site. It is public. GOOGLE_SITE_VERIFICATION can replace it. */
-const SITE_VERIFICATION = 'mYHp5u-xiwdTLQTAfA-2cCq5kql9Mt-9N0JcoxLAJZI';
 /** Change this when the text of the pages changes. Search engines ignore dates that are not true. */
 const CONTENT_UPDATED = '2027-01-02';
 const POLICY_PATHS = ['/about', '/contact', '/privacy', '/terms'];
@@ -942,7 +940,7 @@ async function startServer() {
           origin,
           known: isKnown,
           indexable: isPublic,
-          verification: process.env.GOOGLE_SITE_VERIFICATION?.trim() || SITE_VERIFICATION,
+          verification: pickVerification(process.env.GOOGLE_SITE_VERIFICATION),
           ads: {
             clientId: getConfig().ads.clientId,
             loadScript:

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../server.ts';
-import { renderPage } from '../server/pageHtml.ts';
+import { pickVerification, renderPage } from '../server/pageHtml.ts';
 import { TOOL_CATALOG } from '../src/data/catalog.ts';
 import { GUIDES } from '../src/data/guides.ts';
 import { GUIDE_FAQS, TOOL_HELP, VARIANT_HELP } from '../src/data/seoRegistry.ts';
@@ -100,6 +100,13 @@ describe('search pages', () => {
     const verify = (verification: string) => renderPage(template, '/', { origin, known: true, indexable: true, verification });
     expect(verify('abcDEF_123-456')).toContain('<meta name="google-site-verification" content="abcDEF_123-456" />');
     expect(verify('"><script>alert(1)</script>')).not.toContain('google-site-verification');
+  });
+
+  it('uses the built-in verification code unless a valid one is set', () => {
+    const builtIn = pickVerification();
+    expect(builtIn).toMatch(/^[\w-]{43}$/);
+    for (const wrong of ['', ' ', 'google-site-verification=abc123456789', '<meta content="x">', 'google123.html']) expect(pickVerification(wrong), wrong).toBe(builtIn);
+    expect(pickVerification(' abcDEF_123-456 ')).toBe('abcDEF_123-456');
   });
 
   it('redirects trailing slashes on this site only, and compresses text', async () => {

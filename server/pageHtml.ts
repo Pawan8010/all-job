@@ -94,6 +94,16 @@ function adSenseHead(ads?: { clientId: string; loadScript: boolean }): string {
   );
 }
 
+/** Google Search Console code for this site. It is public. */
+const SITE_VERIFICATION = 'mYHp5u-xiwdTLQTAfA-2cCq5kql9Mt-9N0JcoxLAJZI';
+const VERIFICATION_CODE = /^[\w-]{10,100}$/;
+
+/** A valid GOOGLE_SITE_VERIFICATION replaces the built-in code. Anything else is ignored. */
+export function pickVerification(setting?: string): string {
+  const code = setting?.trim() ?? '';
+  return VERIFICATION_CODE.test(code) ? code : SITE_VERIFICATION;
+}
+
 export function renderPage(
   template: string,
   path: string,
@@ -118,7 +128,7 @@ export function renderPage(
 
   let head = adSenseHead(o.ads);
   const code = (o.verification ?? '').trim();
-  if (/^[\w-]{10,100}$/.test(code)) head += `    <meta name="google-site-verification" content="${code}" />\n`;
+  if (VERIFICATION_CODE.test(code)) head += `    <meta name="google-site-verification" content="${code}" />\n`;
   const graph = getStructuredData(path, o.origin);
   if (graph.length > 0) {
     const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
