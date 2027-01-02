@@ -1213,7 +1213,7 @@ async function compositeQrWithLogo(
 
 function QrCodeGeneratorWorkspace() {
   const [mode, setMode] = useState<QrPayloadMode>('url');
-  const [urlValue, setUrlValue] = useState('https://amchipdf.novesta.online');
+  const [urlValue, setUrlValue] = useState('https://novesta.online');
   const [plainText, setPlainText] = useState('Welcome to our event — Room 204');
   const [wifiSsid, setWifiSsid] = useState('GuestNetwork');
   const [wifiPass, setWifiPass] = useState('password123');
@@ -1223,7 +1223,7 @@ function QrCodeGeneratorWorkspace() {
   const [vcardOrg, setVcardOrg] = useState('AmchiPDF Studio');
   const [vcardPhone, setVcardPhone] = useState('+44 20 7946 0000');
   const [vcardEmail, setVcardEmail] = useState('hello@example.com');
-  const [vcardUrl, setVcardUrl] = useState('https://amchipdf.novesta.online');
+  const [vcardUrl, setVcardUrl] = useState('https://novesta.online');
   const [emailTo, setEmailTo] = useState('hello@example.com');
   const [emailSubject, setEmailSubject] = useState('Hello');
   const [emailBody, setEmailBody] = useState('');
@@ -1246,7 +1246,7 @@ function QrCodeGeneratorWorkspace() {
   const payload = useMemo(() => {
     switch (mode) {
       case 'url':
-        return urlValue.trim() || 'https://amchipdf.novesta.online';
+        return urlValue.trim() || 'https://novesta.online';
       case 'wifi':
         return `WIFI:T:${wifiEnc};S:${escapeWifiValue(wifiSsid.trim())};P:${
           wifiEnc === 'nopass' ? '' : escapeWifiValue(wifiPass)

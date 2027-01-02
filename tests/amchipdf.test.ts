@@ -345,7 +345,7 @@ describe('AmchiPDF Express API, SEO endpoints, access control & admin console', 
     const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
     expect(sitemapRes.status).toBe(200);
     const xml = await sitemapRes.text();
-    expect(xml).toContain('https://amchipdf.novesta.online/');
+    expect(xml).toContain('https://novesta.online/');
     expect(xml).toContain('/word-editor');
     expect(xml).toContain('/tools');
     expect(xml).toContain('/ai-summarizer');
@@ -634,7 +634,7 @@ describe('AmchiPDF globally trending browser tools', () => {
     expect(hasPdfMagic(htmlPdf)).toBe(true);
     expect((await inspectPdf(htmlPdf)).pageCount).toBe(1);
 
-    const qrPng = await QRCode.toDataURL('https://amchipdf.novesta.online', { width: 256 });
+    const qrPng = await QRCode.toDataURL('https://novesta.online', { width: 256 });
     const qrPdf = await generateQrPdfBytes(qrPng, { caption: 'AmchiPDF', subtext: 'Free Tools' });
     expect(hasPdfMagic(qrPdf)).toBe(true);
     expect((await inspectPdf(qrPdf)).pageCount).toBe(1);
@@ -801,7 +801,7 @@ describe('AmchiPDF production QA regressions & full-suite integration checks', (
       taxPercent: 10,
       discountAmount: 0,
       notes: 'All 25 line items should appear across paginated pages.',
-      paymentLink: 'https://amchipdf.novesta.online/pay/inv-25',
+      paymentLink: 'https://novesta.online/pay/inv-25',
     });
     expect(hasPdfMagic(invBytes)).toBe(true);
     expect((await inspectPdf(invBytes)).pageCount).toBeGreaterThanOrEqual(2);

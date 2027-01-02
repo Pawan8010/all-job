@@ -10,12 +10,14 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     domains:
+      - novesta.online
+      # The first address. Its pages redirect to the one above.
       - amchipdf.novesta.online
     envVars:
       - key: NODE_ENV
         value: production
       - key: PUBLIC_DOMAIN
-        value: amchipdf.novesta.online
+        value: novesta.online
       # Render makes a strong password. Read it under Environment in the dashboard.
       - key: ADMIN_PASSWORD
         generateValue: true

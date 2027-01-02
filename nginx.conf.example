@@ -1,10 +1,10 @@
-# Copy to /etc/nginx/sites-available/amchipdf.novesta.online and symlink to sites-enabled.
-# Obtain TLS certs with: sudo certbot --nginx -d amchipdf.novesta.online
+# Copy to /etc/nginx/sites-available/novesta.online and symlink to sites-enabled.
+# Obtain TLS certs with: sudo certbot --nginx -d novesta.online
 
 server {
     listen 80;
     listen [::]:80;
-    server_name amchipdf.novesta.online;
+    server_name novesta.online;
 
     # Allow Let's Encrypt HTTP-01 renewal
     location /.well-known/acme-challenge/ {
@@ -19,11 +19,11 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name amchipdf.novesta.online;
+    server_name novesta.online;
 
     # Certbot manages these paths automatically
-    ssl_certificate /etc/letsencrypt/live/amchipdf.novesta.online/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/amchipdf.novesta.online/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/novesta.online/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/novesta.online/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_prefer_server_ciphers on;
 

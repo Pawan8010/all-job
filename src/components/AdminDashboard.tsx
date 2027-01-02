@@ -564,7 +564,7 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
                   {
                     branding: {
                       siteName: String(fd.get('siteName') || 'AmchiPDF'),
-                      domain: String(fd.get('domain') || 'amchipdf.novesta.online'),
+                      domain: String(fd.get('domain') || 'novesta.online'),
                       tagline: String(fd.get('tagline') || ''),
                       supportEmail: String(fd.get('supportEmail') || ''),
                     },

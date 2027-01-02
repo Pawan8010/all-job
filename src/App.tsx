@@ -12,7 +12,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { LandingPage } from './components/LandingPage';
 import { OverviewPage } from './components/OverviewPage';
-import { AD_SCRIPT_ID, isAdHost, isParentHost, needsPageLoad } from './config/adsConfig';
+import { AD_SCRIPT_ID, isAdHost, needsPageLoad } from './config/adsConfig';
 import { TOOL_BY_SLUG, TOOL_CATALOG } from './data/catalog';
 import { GUIDE_BY_SLUG } from './data/guides';
 import { PRODUCT_PAGE_BY_SLUG } from './data/productPages';
@@ -206,7 +206,7 @@ function AppShell({
   }, []);
 
   useEffect(() => {
-    const domain = pubConfig?.branding.domain || 'amchipdf.novesta.online';
+    const domain = pubConfig?.branding.domain || 'novesta.online';
     const tool = TOOL_BY_SLUG.get(pathname);
     const knownRoute = isKnownAppRoute(pathname);
     const { title, description } = getPageMeta(pathname, knownRoute);
@@ -275,8 +275,7 @@ function AppShell({
     if (next !== pathname) {
       // Until the settings arrive, a page that has the ad script is left with a real page load.
       const reload = pubConfig
-        ? isParentHost(window.location.hostname, pubConfig.branding.domain) ||
-          (isAdHost(window.location.hostname, pubConfig.branding.domain) && needsPageLoad(pubConfig.ads, pathname, next, pubConfig.tools))
+        ? isAdHost(window.location.hostname, pubConfig.branding.domain) && needsPageLoad(pubConfig.ads, pathname, next, pubConfig.tools)
         : document.getElementById(AD_SCRIPT_ID) !== null;
       if (reload) {
         window.location.assign(next);
