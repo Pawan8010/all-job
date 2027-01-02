@@ -28,7 +28,7 @@ The numbers are built in (`AD_UNITS` in `src/config/adsConfig.ts`) and belong to
 | Tool | `1379219052` | PDF, Word, Excel and other tools, after "How to use" | `TOOL_SLOT` |
 | Image Tools | `8137033245` | Image tools, after "How to use" | `IMAGE_TOOLS_SLOT` |
 | OCR Tools | `7375304277` | OCR and text tools, after "How to use" | `OCR_TOOLS_SLOT` |
-| Tool Bottom | `2314549289` | Tools with at least 4 questions, after the questions | `TOOL_BOTTOM_SLOT` |
+| Tool Bottom | `2314549289` | Every tool with ads, after the questions | `TOOL_BOTTOM_SLOT` |
 | Tool Sidebar | `3076278255` | Beside the help text of a tool, on screens of 1440 px or more. Replaces Tool Bottom there | `SIDEBAR_SLOT` |
 | PDF Guides | `9191570946` | PDF guides, after the steps | `PDF_GUIDES_SLOT` |
 | Word Guides | `2242397098` | Word guides, after the steps | `WORD_GUIDES_SLOT` |

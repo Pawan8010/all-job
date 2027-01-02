@@ -70,7 +70,7 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
             Render hosts this website, so every page you open and every file you send for a server conversion passes through its servers, and it can see your IP address. Our server also keeps your IP address in memory for a short time to limit repeated requests.
           </p>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-3">
-            The AI tools send the text and questions you submit, including text taken from a document, to Google&apos;s Gemini service to create the answer. Do not use them for anything confidential.
+            The AI tools send the text and questions you submit, including text taken from a document, to Google&apos;s Gemini service to create the answer, or to OpenAI when Gemini cannot answer. Do not use them for anything confidential.
           </p>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-3">
             If you sign in, Google Firebase handles your account and saved favourites. If you connect Google Drive, your browser talks to Google directly with the access you approve.

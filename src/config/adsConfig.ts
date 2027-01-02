@@ -3,10 +3,9 @@
  * AdSense script, and the browser uses them to decide which pages show an ad unit.
  * Setup guide: ADSENSE.md
  */
-import { TOOL_BY_SLUG } from '../data/catalog';
+import { toolForPath } from '../data/toolVariants';
 import { GUIDE_BY_SLUG, type GuideArticle } from '../data/guides';
 import { PRODUCT_PAGE_BY_SLUG } from '../data/productPages';
-import { getToolFaqs } from '../lib/seo';
 
 /**
  * Every ad unit in the AdSense account. `id` is used unless the server has VITE_ADSENSE_<env>, or the
@@ -90,7 +89,7 @@ export function getAdPageKind(path: string, tools: Record<string, boolean> = {})
   if (path === '/') return 'home';
   if (path === '/tools' || path === '/ai-directory' || PRODUCT_PAGE_BY_SLUG.has(path)) return 'category';
   if (GUIDE_BY_SLUG.has(path)) return 'guide';
-  const tool = TOOL_BY_SLUG.get(path);
+  const tool = toolForPath(path);
   return tool && tools[tool.id] !== false && !TOOLS_WITHOUT_ADS.has(path) ? 'tool' : null;
 }
 
@@ -146,7 +145,7 @@ const countWords = (texts: string[]) => texts.join(' ').split(/\s+/).length;
  * No page shows more than two units at once.
  */
 export function getAdUnitKey(placement: AdPlacement, path: string): AdUnitKey | null {
-  const tool = TOOL_BY_SLUG.get(path);
+  const tool = toolForPath(path);
   const guide = GUIDE_BY_SLUG.get(path);
   switch (placement) {
     case 'home-top':
@@ -161,7 +160,7 @@ export function getAdUnitKey(placement: AdPlacement, path: string): AdUnitKey | 
       if (!tool) return null;
       return tool.product === 'image' ? 'slotImageTools' : tool.product === 'ocr' ? 'slotOcrTools' : 'slotTool';
     case 'tool-bottom':
-      return tool && getToolFaqs(tool).length >= 4 ? 'slotToolBottom' : null;
+      return tool ? 'slotToolBottom' : null;
     case 'tool-sidebar':
       return tool ? 'slotSidebar' : null;
     case 'guide':

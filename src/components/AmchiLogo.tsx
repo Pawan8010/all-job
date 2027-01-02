@@ -1,3 +1,4 @@
+import { toolForPath } from '../data/toolVariants';
 import { type ReactNode } from 'react';
 
 export type AmchiProductId = 'pdf' | 'word' | 'excel' | 'slides' | 'image' | 'sign' | 'ocr' | 'tools';
@@ -122,7 +123,8 @@ export const AMCHI_ALL_BRANDS: Record<AmchiBrandId, AmchiBrandMeta> = {
  * AmchiSlides, AmchiImage, AmchiSign, AmchiOCR, AmchiTools, or AmchiPDF.
  */
 export function resolveBrandForPath(rawPath: string): { brand: AmchiBrandId; labelOverride?: string } {
-  const path = (rawPath || '/').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+  const asked = (rawPath || '/').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+  const path = toolForPath(asked)?.slug ?? asked;
 
   if (path.startsWith('/admin')) {
     return { brand: 'tools', labelOverride: 'AmchiAdmin' };

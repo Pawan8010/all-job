@@ -11,6 +11,13 @@
 
 The admin password is made for you: **amchipdf > Environment > ADMIN_PASSWORD**. The admin page is `/admin`.
 
+## Turn on the AI tools
+1. Open **amchipdf > Environment** in Render.
+2. Add `GEMINI_API_KEY`, `OPENAI_API_KEY`, or both. Gemini answers first and OpenAI is the backup.
+3. Press **Save, rebuild, and deploy**. `/api/ai/status` then shows `"available":true`.
+
+OpenAI charges for each call. The site stops after 300 OpenAI calls a day; change that with `OPENAI_DAILY_LIMIT`, and set a spending limit in your OpenAI account too. The count starts again when the site restarts.
+
 ## 2. Check it
 - `/api/health` shows `"ok":true`.
 - `/api/capabilities` shows `"available":true` for ghostscript, libreoffice, qpdf, tesseract and ocrmypdf.

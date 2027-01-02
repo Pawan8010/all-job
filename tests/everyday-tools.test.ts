@@ -4,7 +4,7 @@ import { getRelatedTools } from '../src/data/relatedTools.ts';
 import { TOOL_CATALOG } from '../src/data/catalog.ts';
 import {
   addDays, calculateDiscount, calculateFd, calculateGst, calculateSip, cgpaToPercent, convertUnit, daysBetween,
-  decodeText, encodeText, numberToWords, rgbToFormats, scoreTyping,
+  decodeText, encodeText, numberToWords, rgbToFormats,
 } from '../src/lib/everyday.ts';
 
 describe('money', () => {
@@ -73,9 +73,7 @@ describe('text', () => {
     expect(() => decodeText('***', 'base64')).toThrow(/valid Base64/);
     expect(() => decodeText('%E0%A4', 'url')).toThrow(/valid URL/);
   });
-  it('scores typing and formats colours', () => {
-    expect(scoreTyping('hello world', 'hello worxd', 60)).toEqual({ wpm: 2, accuracy: 91, mistakes: 1 });
-    expect(scoreTyping('abc', '', 0)).toEqual({ wpm: 0, accuracy: 100, mistakes: 0 });
+  it('formats colours', () => {
     expect(rgbToFormats(255, 128, 0)).toEqual({ hex: '#FF8000', rgb: 'rgb(255, 128, 0)', hsl: 'hsl(30, 100%, 50%)' });
     expect(rgbToFormats(128, 128, 128).hsl).toBe('hsl(0, 0%, 50%)');
   });

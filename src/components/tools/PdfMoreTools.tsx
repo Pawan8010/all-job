@@ -16,6 +16,7 @@ import {
 } from '../../lib/pdfPages';
 import { removePagesPdf } from '../../lib/pdfToolsExtra';
 import { compressPdfToTarget, extractPdfImages, measureInk, repairPdf } from '../../lib/pdfBrowser';
+import { useVariant } from './VariantContext';
 import { Field, SelectField, ToolPage, buttonClass, inputClass, panelClass, quietButtonClass, readNumber } from './toolKit';
 
 interface Loaded {
@@ -184,7 +185,8 @@ function Resize() {
 
 function CompressToKb() {
   const job = useJob();
-  const [target, setTarget] = useState('200');
+  const preset = useVariant()?.preset;
+  const [target, setTarget] = useState(String(preset?.kb ?? 200));
   return (
     <OnePdf
       job={job}

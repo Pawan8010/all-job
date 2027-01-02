@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { TOOL_BY_ID } from '../../data/catalog';
+import { useVariant } from './VariantContext';
 
 export const inputClass =
   'mt-1.5 w-full min-h-[44px] px-3 rounded-[8px] border border-line-strong bg-canvas text-[15px] text-ink';
@@ -12,7 +13,7 @@ export const panelClass = 'bg-surface border border-line rounded-[12px] p-5';
 
 /** Title and description come from the catalog, so a tool is described in one place. */
 export function ToolPage({ toolId, children }: { toolId: string; children: ReactNode }) {
-  const tool = TOOL_BY_ID.get(toolId)!;
+  const tool = useVariant() ?? TOOL_BY_ID.get(toolId)!;
   return (
     <section className="max-w-[1040px] mx-auto px-4 sm:px-6 py-8">
       <header className="mb-6">

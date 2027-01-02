@@ -42,6 +42,7 @@ import {
   type PhysicalUnit,
   type WatermarkPosition,
 } from '../../lib/imageEngine';
+import { useVariant } from './VariantContext';
 
 export type ImgToolId =
   | 'image-compressor'
@@ -197,7 +198,8 @@ export function ImageSuiteTools({
   toolId: ImgToolId;
   onNavigate?: (path: string) => void;
 }) {
-  const meta = IMAGE_TOOL_META[toolId];
+  const variant = useVariant();
+  const meta = { ...IMAGE_TOOL_META[toolId], ...(variant && { title: variant.title, description: variant.description }) };
 
   const [file, setFile] = useState<File | null>(null);
   const [origUrl, setOrigUrl] = useState<string>('');
@@ -212,7 +214,7 @@ export function ImageSuiteTools({
     toolId === 'compress-image-to-kb' ? 'kb' : 'quality'
   );
   const [quality, setQuality] = useState(0.75);
-  const [targetKb, setTargetKb] = useState<number>(toolId === 'compress-image-to-kb' ? 50 : 100);
+  const [targetKb, setTargetKb] = useState<number>(variant?.preset.kb ?? (toolId === 'compress-image-to-kb' ? 50 : 100));
   const [enableKbCap, setEnableKbCap] = useState(false);
   const [formatChoice, setFormatChoice] = useState<ImageOutputMime>(
     toolId === 'jpg-to-png'
@@ -264,7 +266,7 @@ export function ImageSuiteTools({
   const [wmTiled, setWmTiled] = useState(false);
 
   // Passport Photo state
-  const [passportId, setPassportId] = useState('india');
+  const [passportId, setPassportId] = useState(variant?.preset.passport ?? 'india');
   const [passportMode, setPassportMode] = useState<'single' | 'sheet4x6'>('single');
   const [passportBg, setPassportBg] = useState('#ffffff');
   const [passportZoom, setPassportZoom] = useState(1);

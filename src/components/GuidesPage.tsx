@@ -2,6 +2,7 @@ import { SiteLink } from './SiteLink';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { GUIDES, GUIDE_BY_SLUG } from '../data/guides';
 import { TOOL_BY_SLUG } from '../data/catalog';
+import { getGuideFaqs } from '../lib/seo';
 import { AdSlot } from './AdSlot';
 import { NotFoundPage } from './ErrorPage';
 
@@ -58,7 +59,7 @@ export function GuidesPage({ currentPath, onNavigate }: GuidesPageProps) {
             <div className="mt-8">
               <h2 className="font-display text-xl font-bold text-ink">Frequently asked questions</h2>
               <div className="mt-3 divide-y divide-line border-t border-b border-line">
-                {article.faqs.map((faq, i) => (
+                {getGuideFaqs(article.slug).map((faq, i) => (
                   <div key={i} className="py-4">
                     <h3 className="text-sm font-semibold text-ink">{faq.question}</h3>
                     <p className="text-sm text-ink-muted mt-1">{faq.answer}</p>

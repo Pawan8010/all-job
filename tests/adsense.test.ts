@@ -8,6 +8,7 @@ import { renderPage } from '../server/pageHtml.ts';
 import { AdProvider } from '../src/components/AdProvider.tsx';
 import { AdSlot, requestAd } from '../src/components/AdSlot.tsx';
 import { AD_UNITS, AD_UNIT_KEYS, NO_ADS, getAdSlotId, getAdUnitKey, isAdHost, isParentHost, mapAdUnits, needsPageLoad, pageLoadsAds, type AdPlacement, type AdsConfig } from '../src/config/adsConfig.ts';
+import { TOOL_VARIANTS } from '../src/data/toolVariants.ts';
 import { TOOL_CATALOG } from '../src/data/catalog.ts';
 import { GUIDES } from '../src/data/guides.ts';
 
@@ -196,7 +197,7 @@ describe('ad units', () => {
   });
 
   it('never shows more than two units, or the same one twice, on any page', () => {
-    for (const path of ['/', ...GUIDES.map((g) => g.slug), ...TOOL_CATALOG.map((t) => t.slug)]) {
+    for (const path of ['/', ...GUIDES.map((g) => g.slug), ...TOOL_CATALOG.map((t) => t.slug), ...TOOL_VARIANTS.map((v) => v.slug)]) {
       for (const width of [PHONE, LAPTOP, DESKTOP]) {
         const shown = PLACES.map((place) => getAdSlotId(ads, place, path, width)).filter(Boolean);
         expect(shown.length, `${path} at ${width}`).toBeLessThanOrEqual(2);

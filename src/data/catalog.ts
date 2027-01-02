@@ -858,7 +858,7 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     id: 'typing-test',
     slug: '/typing-test',
     title: 'Typing Speed Test',
-    description: 'Check your typing speed and accuracy in English, Hindi or Marathi.',
+    description: 'Test your typing speed in English, Hindi or Marathi, with new text each time, live mistakes and your best score.',
     product: 'tools',
     category: 'pdf',
     execution: 'device',

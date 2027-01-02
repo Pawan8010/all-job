@@ -417,7 +417,7 @@ function QuickAiBar({ onNavigate }: { onNavigate: (path: string) => void }) {
       setAnswer(md.split('\n---\n')[0].trim());
     } else {
       setAnswer(
-        'Neural translation activates once GEMINI_API_KEY is set on the server. Open the full Translator workspace for one-click copy and free translator links.'
+        'Neural translation activates once AI is switched on for this site. Open the full Translator workspace for one-click copy and free translator links.'
       );
     }
   };

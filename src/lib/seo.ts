@@ -2,18 +2,12 @@
 import { TOOL_BY_SLUG, TOOL_CATALOG, type ToolDefinition } from '../data/catalog';
 import { GUIDE_BY_SLUG } from '../data/guides';
 import { PRODUCT_PAGE_BY_SLUG } from '../data/productPages';
+import { GUIDE_FAQS, TOOL_HELP, VARIANT_HELP, type ToolHelp } from '../data/seoRegistry';
+import { TOOL_NOTES } from '../data/toolNotes';
 import { TOOL_SEO } from '../data/toolSeo';
+import { TOOL_VARIANTS, VARIANT_BY_SLUG, toolForPath } from '../data/toolVariants';
 
 const BRAND = ' | AmchiPDF';
-
-/** Tools where people type values instead of adding a file. */
-const TYPED_INPUT = new Set([
-  'age-calculator', 'emi-calculator', 'bmi-calculator', 'percentage-calculator', 'case-converter', 'text-diff-checker',
-  'word-counter', 'password-generator', 'qr-code-generator', 'barcode-generator', 'gst-calculator', 'sip-calculator',
-  'fd-calculator', 'discount-calculator', 'cgpa-to-percentage', 'days-calculator', 'unit-converter', 'number-to-words',
-  'encoder-decoder', 'typing-test', 'json-formatter', 'invoice-generator', 'resume-builder', 'text-to-speech',
-  'text-to-word', 'markdown-to-pdf', 'html-to-pdf', 'word-editor', 'ai-writer', 'gif-memes', 'meme-generator',
-]);
 
 const SUITES: Record<string, { title: string; description: string }> = {
   '/pdf-tools': { title: 'Free PDF Tools: Merge, Compress, Edit, Sign', description: 'All the PDF tools in one place: merge, split, compress to KB, resize, edit, fill forms, repair, sign and protect. Free, with no sign-up or watermark.' },
@@ -50,35 +44,54 @@ export function getPageMeta(path: string, known = true): { title: string; descri
   if (!known) return make('Page Not Found (404)', 'This page does not exist. See all the free tools on AmchiPDF.');
   const tool = TOOL_BY_SLUG.get(path);
   if (tool) {
-    const ending = ' Free, no watermark, no sign-up.';
-    return make(TOOL_SEO[tool.id]?.title ?? tool.title, tool.description.length + ending.length <= 160 ? tool.description + ending : tool.description);
+    const base = TOOL_SEO[tool.id]?.title ?? tool.title;
+    const longer = `${base} – No Sign-Up`;
+    // The longest ending that search results can show in full. Only tools that keep files on the device say so.
+    const ending = [
+      ...(tool.execution === 'device' ? [' Free, no sign-up, no watermark, and what you add stays on your device.', ' Free, no sign-up, and it all stays on your device.'] : []),
+      ' Free online, with no watermark and no sign-up.',
+      ' Free, no watermark, no sign-up.',
+      ' Free, no sign-up.',
+      '',
+    ].find((text) => tool.description.length + text.length <= 158 || text === '');
+    return make(base.endsWith('Free') && longer.length + BRAND.length <= 60 ? longer : base, tool.description + ending);
   }
+  const variant = VARIANT_BY_SLUG.get(path);
+  if (variant) return make(variant.seoTitle, variant.description);
   const guide = GUIDE_BY_SLUG.get(path);
-  if (guide) return make(guide.title, guide.summary);
+  if (guide) {
+    const ending = ' Simple steps, common problems and answers.';
+    return make(guide.title, guide.summary.length + ending.length <= 158 ? guide.summary + ending : guide.summary);
+  }
   const page = SUITES[path] ?? PAGES[path];
   if (page) return make(page.title, page.description);
   if (path.startsWith('/admin')) return make('Owner Admin Console', 'For the site owner.');
   return make('Account and Sign In', 'Sign in to your AmchiPDF account.');
 }
 
-export function getToolSteps(tool: ToolDefinition): Array<{ title: string; detail: string }> {
-  return TYPED_INPUT.has(tool.id)
-    ? [
-        { title: 'Add your details', detail: `Type or paste what you need into ${tool.title} above.` },
-        { title: 'Adjust the options', detail: 'Change the settings until the result is right for you.' },
-        { title: 'Use the result', detail: 'Read, copy or save it. There is nothing to install and no sign-up.' },
-      ]
-    : [
-        { title: 'Choose your file', detail: 'Select it from your phone or computer, or drop it into the box above.' },
-        { title: 'Pick your settings', detail: 'The usual choice is already selected. Change it if you need something different.' },
-        { title: 'Save the result', detail: 'Download it to your device. Your original file is not changed.' },
-      ];
+export interface PageHelp {
+  tool: ToolDefinition;
+  title: string;
+  description: string;
+  steps: Array<{ title: string; detail: string }>;
+  uses: string[];
+  note: string;
+  faqs: Array<{ question: string; answer: string }>;
+  guide?: { slug: string; title: string };
+  /** Special pages for one exact task with the same tool. */
+  variants: Array<{ slug: string; title: string }>;
 }
 
-export function getToolFaqs(tool: ToolDefinition): Array<{ question: string; answer: string }> {
-  return [
-    ...(TOOL_SEO[tool.id]?.faqs ?? []).map(([question, answer]) => ({ question, answer })),
-    {
+/** Everything written below a tool. The server and the browser both use this. */
+export function getPageHelp(path: string): PageHelp | null {
+  const tool = toolForPath(path);
+  if (!tool) return null;
+  const variant = VARIANT_BY_SLUG.get(path);
+  const help: ToolHelp = variant ? VARIANT_HELP[path] : TOOL_HELP[tool.id];
+  const guide = help.guide ? GUIDE_BY_SLUG.get(help.guide) : undefined;
+  const faqs = (variant ? help.faqs : [...(TOOL_SEO[tool.id]?.faqs ?? []), ...help.faqs]).map(([question, answer]) => ({ question, answer }));
+  if (!variant) {
+    faqs.push({
       question: `Is ${tool.title} free and private?`,
       answer:
         tool.execution === 'device'
@@ -86,9 +99,25 @@ export function getToolFaqs(tool: ToolDefinition): Array<{ question: string; ans
           : tool.id.startsWith('ai-')
           ? 'It is free with no sign-up. Your text is sent over a secure connection to an AI service to create the answer, so leave out anything private.'
           : 'Yes, it is free with no sign-up. Your file is sent over a secure connection, converted, and the temporary copy is then deleted.',
-    },
-  ];
+    });
+  }
+  return {
+    tool,
+    title: variant?.title ?? tool.title,
+    description: variant?.description ?? tool.description,
+    steps: help.steps.map(([title, detail]) => ({ title, detail })),
+    uses: help.uses,
+    note: TOOL_NOTES[variant ? path : tool.id],
+    faqs,
+    guide: guide && { slug: guide.slug, title: guide.title },
+    variants: TOOL_VARIANTS.filter((v) => v.toolId === tool.id && v.slug !== path),
+  };
 }
+
+export const getGuideFaqs = (slug: string) => [
+  ...(GUIDE_BY_SLUG.get(slug)?.faqs ?? []),
+  ...(GUIDE_FAQS[slug] ?? []).map(([question, answer]) => ({ question, answer })),
+];
 
 type Thing = Record<string, unknown>;
 
@@ -103,22 +132,24 @@ export function getStructuredData(path: string, origin: string): Thing[] {
     mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
   });
 
-  const tool = TOOL_BY_SLUG.get(path);
-  if (tool) {
+  const help = getPageHelp(path);
+  if (help) {
+    const { tool, title, description } = help;
     const suite = PRODUCT_PAGE_BY_SLUG.get(`/${tool.product}-tools`);
     return [
-      crumbs(suite ? [suite.label, suite.slug] : ['All tools', '/tools'], [tool.title, path]),
+      crumbs(suite ? [suite.label, suite.slug] : ['All tools', '/tools'], ...(title === tool.title ? [] : [[tool.title, tool.slug] as [string, string]]), [title, path]),
       {
         '@type': 'WebApplication',
-        name: tool.title,
-        description: tool.description,
+        name: title,
+        description,
         url,
         applicationCategory: 'UtilitiesApplication',
         operatingSystem: 'Any',
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
       },
-      questions(getToolFaqs(tool)),
+      { '@type': 'HowTo', name: `How to use ${title}`, step: help.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.detail })) },
+      questions(help.faqs),
     ];
   }
   const suite = PRODUCT_PAGE_BY_SLUG.get(path);
@@ -128,7 +159,8 @@ export function getStructuredData(path: string, origin: string): Thing[] {
     return [
       crumbs(['Guides', '/guides'], [guide.title, path]),
       { '@type': 'Article', headline: guide.title, description: guide.summary, url, author: { '@type': 'Person', name: 'Pawan Rajput' }, publisher: { '@type': 'Organization', name: 'AmchiPDF', url: `${origin}/` } },
-      questions(guide.faqs),
+      { '@type': 'HowTo', name: guide.title, step: guide.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.heading, text: s.body })) },
+      questions(getGuideFaqs(path)),
     ];
   }
   return [];

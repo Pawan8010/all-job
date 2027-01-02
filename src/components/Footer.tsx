@@ -218,7 +218,7 @@ export function Footer({ currentPath = '/', onNavigate }: FooterProps) {
               </div>
             </div>
             <p className="whitespace-nowrap">
-              © {new Date().getFullYear()} AmchiPDF · Pawan Rajput · Jalgaon, India
+              © {new Date().getFullYear()} AmchiPDF, by <a href="https://novesta.online/" className="hover:text-[var(--footer-ink)] hover:underline">Novesta</a> · Pawan Rajput · Jalgaon, India
             </p>
           </div>
         </div>

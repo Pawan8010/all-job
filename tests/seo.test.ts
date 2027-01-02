@@ -4,7 +4,10 @@ import { createApp } from '../server.ts';
 import { renderPage } from '../server/pageHtml.ts';
 import { TOOL_CATALOG } from '../src/data/catalog.ts';
 import { GUIDES } from '../src/data/guides.ts';
+import { GUIDE_FAQS, TOOL_HELP, VARIANT_HELP } from '../src/data/seoRegistry.ts';
 import { TOOL_SEO } from '../src/data/toolSeo.ts';
+import { TOOL_VARIANTS } from '../src/data/toolVariants.ts';
+import { getGuideFaqs, getPageHelp } from '../src/lib/seo.ts';
 
 const template = fs.readFileSync('index.html', 'utf8');
 const origin = 'https://example.test';
@@ -25,7 +28,7 @@ describe('search pages', () => {
     const xml = await withServer(async (url) => (await fetch(`${url}/sitemap.xml`)).text());
     const paths = [...xml.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map((m) => m[1]);
     expect(new Set(paths).size).toBe(paths.length);
-    for (const { slug } of [...TOOL_CATALOG, ...GUIDES]) expect(paths).toContain(slug);
+    for (const { slug } of [...TOOL_CATALOG, ...GUIDES, ...TOOL_VARIANTS]) expect(paths).toContain(slug);
     const titles = new Map<string, string>();
     const descriptions = new Map<string, string>();
     for (const path of paths) {
@@ -53,6 +56,36 @@ describe('search pages', () => {
       expect(TOOL_SEO[tool.id]?.faqs.length, tool.id).toBeGreaterThanOrEqual(2);
       expect(home, tool.id).toContain(`href="${tool.slug}"`);
       expect(render(tool.slug).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')).toContain(TOOL_SEO[tool.id].faqs[0][1]);
+    }
+  });
+
+  it('explains every tool and every special page in its own words', () => {
+    const seen = new Map<string, string>();
+    const unique = (text: string, path: string) => {
+      expect(seen.get(text), `${path} repeats: ${text}`).toBeUndefined();
+      seen.set(text, path);
+    };
+    for (const path of [...TOOL_CATALOG, ...TOOL_VARIANTS].map((t) => t.slug)) {
+      const help = getPageHelp(path)!;
+      expect(help.steps.length, path).toBeGreaterThanOrEqual(3);
+      expect(help.uses.length, path).toBeGreaterThanOrEqual(3);
+      expect(help.faqs.length, path).toBeGreaterThanOrEqual(4);
+      help.uses.forEach((use) => unique(use, path));
+      unique(help.note, path);
+      help.faqs.forEach((faq) => unique(faq.question, path));
+      const html = render(path);
+      for (const type of ['WebApplication', 'FAQPage', 'HowTo', 'BreadcrumbList']) expect(html, path).toContain(`"@type":"${type}"`);
+    }
+    for (const guide of GUIDES) expect(getGuideFaqs(guide.slug).length, guide.slug).toBeGreaterThanOrEqual(4);
+  });
+
+  it('points help only at guides and pages that exist, and special pages at a real tool', () => {
+    const guides = GUIDES.map((g) => g.slug);
+    for (const help of [...Object.values(TOOL_HELP), ...Object.values(VARIANT_HELP)]) if (help.guide) expect(guides).toContain(help.guide);
+    for (const slug of Object.keys(GUIDE_FAQS)) expect(guides).toContain(slug);
+    for (const variant of TOOL_VARIANTS) {
+      expect(TOOL_CATALOG.map((t) => t.id)).toContain(variant.toolId);
+      expect(render(TOOL_CATALOG.find((t) => t.id === variant.toolId)!.slug)).toContain(`href="${variant.slug}"`);
     }
   });
 

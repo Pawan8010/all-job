@@ -3,7 +3,6 @@ import { X } from 'lucide-react';
 import { AdProvider } from './components/AdProvider';
 import { AdSlot } from './components/AdSlot';
 import { RelatedTools } from './components/RelatedTools';
-import { ToolContentSection } from './components/ToolContentSection';
 import { AuthModal } from './components/AuthModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DisabledToolPage, NotFoundPage } from './components/ErrorPage';
@@ -16,7 +15,8 @@ import { AD_SCRIPT_ID, isAdHost, isParentHost, needsPageLoad } from './config/ad
 import { TOOL_BY_SLUG, TOOL_CATALOG } from './data/catalog';
 import { GUIDE_BY_SLUG } from './data/guides';
 import { PRODUCT_PAGE_BY_SLUG } from './data/productPages';
-import { getPageMeta, getStructuredData } from './lib/seo';
+import { VariantContext } from './components/tools/VariantContext';
+import { VARIANT_BY_SLUG, toolForPath } from './data/toolVariants';
 import { fetchPublicConfig, trackAnalyticsEvent, type PublicSiteConfig } from './lib/api';
 
 const MergeTool = lazy(() => import('./components/tools/MergeTool').then((m) => ({ default: m.MergeTool })));
@@ -68,6 +68,10 @@ const AiToolsWorkspace = lazy(() =>
 );
 const HighReachTools = lazy(() =>
   import('./components/tools/HighReachTools').then((m) => ({ default: m.HighReachTools }))
+);
+/** The help texts are long, so they load apart from the app. The server has already sent them to the reader. */
+const ToolContentSection = lazy(() =>
+  import('./components/ToolContentSection').then((m) => ({ default: m.ToolContentSection }))
 );
 const GuidesPage = lazy(() => import('./components/GuidesPage').then((m) => ({ default: m.GuidesPage })));
 const DiagnosticsPage = lazy(() =>
@@ -128,7 +132,7 @@ function isKnownAppRoute(pathname: string): boolean {
   if (VALID_ADMIN_PATHS.has(pathname)) return true;
   if (VALID_ACCOUNT_PATHS.has(pathname)) return true;
   if (PRODUCT_PAGE_BY_SLUG.has(pathname)) return true;
-  if (TOOL_BY_SLUG.has(pathname)) return true;
+  if (toolForPath(pathname)) return true;
   if (GUIDE_BY_SLUG.has(pathname)) return true;
   return false;
 }
@@ -206,8 +210,16 @@ function AppShell({
   }, []);
 
   useEffect(() => {
+    let current = true;
+    void import('./lib/seo').then((seo) => {
+      if (current) updateHead(seo);
+    });
+    return () => {
+      current = false;
+    };
+
+    function updateHead({ getPageMeta, getStructuredData }: typeof import('./lib/seo')) {
     const domain = pubConfig?.branding.domain || 'amchipdf.novesta.online';
-    const tool = TOOL_BY_SLUG.get(pathname);
     const knownRoute = isKnownAppRoute(pathname);
     const { title, description } = getPageMeta(pathname, knownRoute);
 
@@ -256,6 +268,12 @@ function AppShell({
     } else if (routeLd) {
       routeLd.remove();
     }
+    }
+  }, [pathname, pubConfig]);
+
+  useEffect(() => {
+    const tool = toolForPath(pathname);
+    const knownRoute = isKnownAppRoute(pathname);
 
     if (tool) {
       void recordToolVisit(tool);
@@ -368,7 +386,10 @@ function AppShell({
       return <GoogleWorkspacePage onNavigate={navigate} />;
     }
 
-    const tool = TOOL_BY_SLUG.get(pathname);
+    const variant = VARIANT_BY_SLUG.get(pathname);
+    const tool = toolForPath(pathname);
+    /** Special pages show the same component as their tool. */
+    const toolPath = tool?.slug ?? pathname;
     if (tool && pubConfig?.tools && pubConfig.tools[tool.id] === false) {
       return (
         <DisabledToolPage
@@ -380,7 +401,7 @@ function AppShell({
     }
 
     let content: React.ReactNode = null;
-    switch (pathname) {
+    switch (toolPath) {
       case '/merge-pdf':
         content = <MergeTool />;
         break;
@@ -436,7 +457,7 @@ function AppShell({
           <QuickPdfTools
             key={pathname}
             toolId={
-              pathname.slice(1) as
+              toolPath.slice(1) as
                 | 'crop-pdf'
                 | 'remove-pages'
                 | 'page-numbers'
@@ -466,7 +487,7 @@ function AppShell({
           <OfficeSuiteTools
             key={pathname}
             toolId={
-              pathname.slice(1) as
+              toolPath.slice(1) as
                 | 'csv-to-excel'
                 | 'excel-to-csv'
                 | 'spreadsheet-viewer'
@@ -492,14 +513,14 @@ function AppShell({
       case '/number-to-words':
       case '/typing-test':
       case '/encoder-decoder':
-        content = <EverydayTools key={pathname} toolId={pathname.slice(1)} />;
+        content = <EverydayTools key={pathname} toolId={toolPath.slice(1)} />;
         break;
       case '/heic-to-jpg':
       case '/svg-to-png':
       case '/image-color-picker':
       case '/qr-code-scanner':
       case '/barcode-generator':
-        content = <ImageCodeTools key={pathname} toolId={pathname.slice(1)} />;
+        content = <ImageCodeTools key={pathname} toolId={toolPath.slice(1)} />;
         break;
       case '/resize-pdf':
       case '/compress-pdf-to-kb':
@@ -510,13 +531,13 @@ function AppShell({
       case '/header-footer-pdf':
       case '/remove-blank-pages':
       case '/mix-pdf':
-        content = <PdfMoreTools key={pathname} toolId={pathname.slice(1)} />;
+        content = <PdfMoreTools key={pathname} toolId={toolPath.slice(1)} />;
         break;
       case '/gif-memes':
       case '/meme-generator':
       case '/gif-maker':
       case '/video-to-gif':
-        content = <GifMemeTools key={pathname} toolId={pathname.slice(1)} onNavigate={navigate} />;
+        content = <GifMemeTools key={pathname} toolId={toolPath.slice(1)} onNavigate={navigate} />;
         break;
       case '/bulk-image-resizer':
         content = <BulkImageResizer />;
@@ -536,7 +557,7 @@ function AppShell({
           <ImageSuiteTools
             key={pathname}
             toolId={
-              pathname.slice(1) as
+              toolPath.slice(1) as
                 | 'compress-image-to-kb'
                 | 'image-compressor'
                 | 'image-resizer'
@@ -564,7 +585,7 @@ function AppShell({
           <TrendingTools
             key={pathname}
             toolId={
-              pathname.slice(1) as
+              toolPath.slice(1) as
                 | 'html-to-pdf'
                 | 'markdown-to-pdf'
                 | 'grayscale-pdf'
@@ -586,7 +607,7 @@ function AppShell({
           <GlobalUtilityTools
             key={pathname}
             toolId={
-              pathname.slice(1) as
+              toolPath.slice(1) as
                 | 'invoice-generator'
                 | 'resume-builder'
                 | 'word-counter'
@@ -606,7 +627,7 @@ function AppShell({
           <AiToolsWorkspace
             key={pathname}
             toolId={
-              pathname.slice(1) as
+              toolPath.slice(1) as
                 | 'ai-summarizer'
                 | 'ai-ask-pdf'
                 | 'ai-writer'
@@ -627,7 +648,7 @@ function AppShell({
           <HighReachTools
             key={pathname}
             toolId={
-              pathname.slice(1) as
+              toolPath.slice(1) as
                 | 'age-calculator'
                 | 'emi-calculator'
                 | 'bmi-calculator'
@@ -644,8 +665,12 @@ function AppShell({
 
     return (
       <>
-        {content}
-        {tool && !TOOLS_WITHOUT_HELP.has(pathname) && <ToolContentSection tool={tool} />}
+        <VariantContext.Provider key={variant?.slug ?? 'tool'} value={variant ?? null}>{content}</VariantContext.Provider>
+        {tool && !TOOLS_WITHOUT_HELP.has(pathname) && (
+          <Suspense fallback={null}>
+            <ToolContentSection path={pathname} onNavigate={navigate} />
+          </Suspense>
+        )}
         {tool && <RelatedTools tool={tool} onNavigate={navigate} />}
       </>
     );

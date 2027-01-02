@@ -5,6 +5,7 @@ import { FileDropzone } from '../FileDropzone';
 import { fetchPublicConfig } from '../../lib/api';
 import { downloadBlob, formatBytes } from '../../lib/files';
 import { drawContained, encodeFrames } from '../../lib/gifs';
+import { useVariant } from './VariantContext';
 import { MEME_TEMPLATES, drawMemeText, type MemeBox, type MemeTemplate } from '../../lib/memes';
 import { Field, SelectField, ToolPage, buttonClass, inputClass, panelClass, quietButtonClass, readNumber } from './toolKit';
 
@@ -291,7 +292,9 @@ function MemeGenerator() {
     return MEME_TEMPLATES.find((t) => t.id === wanted) ?? MEME_TEMPLATES[0];
   });
   const [photo, setPhoto] = useState<ImageBitmap | null>(null);
-  const [texts, setTexts] = useState<string[]>(() => template.boxes.map((b) => b.sample));
+  const lines = useVariant()?.preset.memeLines;
+  const sampleTexts = (t: MemeTemplate) => t.boxes.map((b, i) => (lines ? lines[i] ?? '' : b.sample));
+  const [texts, setTexts] = useState<string[]>(() => sampleTexts(template));
   const [size, setSize] = useState('1');
   const [error, setError] = useState<string | null>(null);
   const boxes = photo ? PHOTO_BOXES : template.boxes;
@@ -356,7 +359,7 @@ function MemeGenerator() {
         onPick={(t) => {
           setPhoto(null);
           setTemplate(t);
-          setTexts(t.boxes.map((b) => b.sample));
+          setTexts(sampleTexts(t));
           editorRef.current?.scrollIntoView({ behavior: 'smooth' });
         }}
       />

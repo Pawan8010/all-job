@@ -154,17 +154,6 @@ export function decodeText(text: string, kind: 'base64' | 'url'): string {
   }
 }
 
-export function scoreTyping(target: string, typed: string, seconds: number) {
-  const expected = Array.from(target);
-  const actual = Array.from(typed);
-  const correct = actual.filter((char, i) => char === expected[i]).length;
-  return {
-    wpm: seconds > 0 ? Math.round(correct / 5 / (seconds / 60)) : 0,
-    accuracy: actual.length ? Math.round((correct / actual.length) * 100) : 100,
-    mistakes: actual.length - correct,
-  };
-}
-
 export function rgbToFormats(r: number, g: number, b: number) {
   const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
   const [x, y, z] = [r / 255, g / 255, b / 255];

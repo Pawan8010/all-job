@@ -5,11 +5,12 @@ import { AboutPage } from '../src/components/AboutPage.tsx';
 import { PrivacyPage } from '../src/components/PrivacyPage.tsx';
 import { TermsPage } from '../src/components/TermsPage.tsx';
 import { AD_CHOICE_KEY, AD_SCRIPT_ID, isValidAdSenseClientId } from '../src/config/adsConfig.ts';
+import { TOOL_VARIANTS } from '../src/data/toolVariants.ts';
 import { TOOL_BY_SLUG, TOOL_CATALOG, type ToolDefinition } from '../src/data/catalog.ts';
 import { GUIDES, GUIDE_BY_SLUG } from '../src/data/guides.ts';
 import { PRODUCT_PAGES, PRODUCT_PAGE_BY_SLUG } from '../src/data/productPages.ts';
 import { getRelatedTools } from '../src/data/relatedTools.ts';
-import { getPageMeta, getStructuredData, getToolFaqs, getToolSteps } from '../src/lib/seo.ts';
+import { getGuideFaqs, getPageHelp, getPageMeta, getStructuredData } from '../src/lib/seo.ts';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const link = (href: string, text: string) => `<a class="underline" href="${esc(href)}">${esc(text)}</a>`;
@@ -24,14 +25,23 @@ const faqList = (faqs: Array<{ question: string; answer: string }>) =>
 const POLICY_PAGES = { '/about': AboutPage, '/privacy': PrivacyPage, '/terms': TermsPage };
 
 function pageBody(path: string, description: string): string {
-  const tool = TOOL_BY_SLUG.get(path);
-  if (tool) {
+  const help = getPageHelp(path);
+  if (help) {
+    const { tool } = help;
+    const suite = PRODUCT_PAGE_BY_SLUG.get(`/${tool.product}-tools`);
     return (
-      p(tool.description) +
-      h2(`How to use ${tool.title}`) +
-      `<ol class="space-y-2">${getToolSteps(tool).map((s) => `<li><strong>${esc(s.title)}.</strong> ${esc(s.detail)}</li>`).join('')}</ol>` +
+      `<nav aria-label="Breadcrumb">${[link('/', 'Home'), suite ? link(suite.slug, suite.label) : link('/tools', 'All tools'), ...(help.title === tool.title ? [] : [link(tool.slug, tool.title)]), esc(help.title)].join(' › ')}</nav>` +
+      p(help.description) +
+      h2(`How to use ${help.title}`) +
+      `<ol class="space-y-2">${help.steps.map((s) => `<li><strong>${esc(s.title)}.</strong> ${esc(s.detail)}</li>`).join('')}</ol>` +
+      h2('When it helps') +
+      list(help.uses.map(esc)) +
+      h2('Good to know') +
+      p(help.note) +
       h2('Frequently asked questions') +
-      faqList(getToolFaqs(tool)) +
+      faqList(help.faqs) +
+      (help.variants.length ? h2('Ready-made pages') + list(help.variants.map((v) => link(v.slug, v.title))) : '') +
+      (help.guide ? h2('Step-by-step guide') + link(help.guide.slug, help.guide.title) : '') +
       h2('Related tools') +
       toolList(getRelatedTools(tool))
     );
@@ -45,7 +55,7 @@ function pageBody(path: string, description: string): string {
       h2('Common errors and tips') +
       list(guide.commonErrors.map(esc)) +
       h2('Frequently asked questions') +
-      faqList(guide.faqs) +
+      faqList(getGuideFaqs(path)) +
       h2('Tools for this guide') +
       toolList(guide.relatedToolSlugs.flatMap((s) => TOOL_BY_SLUG.get(s) ?? []))
     );
@@ -58,6 +68,8 @@ function pageBody(path: string, description: string): string {
       PRODUCT_PAGES.map((s) => h2(s.label) + toolList(TOOL_CATALOG.filter((t) => t.product === s.id))).join('') +
       h2('Calculators and everyday tools') +
       toolList(TOOL_CATALOG.filter((t) => t.product === 'tools')) +
+      h2('Popular exact tasks') +
+      list(TOOL_VARIANTS.map((v) => link(v.slug, v.title))) +
       h2('Guides') +
       list(GUIDES.map((g) => link(g.slug, g.title)))
     );
@@ -114,7 +126,7 @@ export function renderPage(
   }
   html = html.replace('</head>', () => `${head}  </head>`);
 
-  const heading = TOOL_BY_SLUG.get(path)?.title ?? title.replace(/ \| AmchiPDF$/, '');
+  const heading = getPageHelp(path)?.title ?? title.replace(/ \| AmchiPDF$/, '');
   const nav = [link('/', 'Home'), link('/tools', 'All tools'), ...PRODUCT_PAGES.map((s) => link(s.slug, s.label)), link('/guides', 'Guides')].join(' · ');
   const policy = POLICY_PAGES[path as keyof typeof POLICY_PAGES];
   const main = policy

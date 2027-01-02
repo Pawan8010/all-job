@@ -41,7 +41,7 @@ export async function exportPdf<K extends ExportKind>(
   try {
     await fs.writeFile(inputPath, pdf, { mode: 0o600 });
     // The worker reads untrusted files, so it gets no passwords or API keys.
-    const { ADMIN_PASSWORD: _a, GEMINI_API_KEY: _g, GIPHY_API_KEY: _y, ...env } = process.env;
+    const { ADMIN_PASSWORD: _a, GEMINI_API_KEY: _g, OPENAI_API_KEY: _o, GIPHY_API_KEY: _y, ...env } = process.env;
     let stdout: string;
     try {
       ({ stdout } = await runCommand(

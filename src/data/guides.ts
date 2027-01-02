@@ -227,7 +227,7 @@ export const GUIDES: GuideArticle[] = [
     summary: 'Get a PDF under 200 KB, 100 KB or any limit for exam, job and government forms, and keep it readable.',
     category: 'PDF',
     readTime: '3 min read',
-    relatedToolSlugs: ['/compress-pdf-to-kb', '/split-pdf', '/compress-image-to-kb'],
+    relatedToolSlugs: ['/compress-pdf-to-kb', '/split-pdf', '/compress-image-to-kb', '/grayscale-pdf'],
     intro: 'Many exam, job and government websites refuse files above a fixed size. A phone scan is often 3 to 10 MB, so it has to shrink a lot. These steps get it under the limit while keeping names, numbers and stamps readable.',
     steps: [
       { heading: 'Check the exact limit', body: 'Read the form instructions. Some set a smallest size too, such as 50 KB to 200 KB. Aim a little under the upper limit.' },
@@ -297,7 +297,7 @@ export const GUIDES: GuideArticle[] = [
     summary: 'Put double-sided pages in the right order when your scanner saves front sides and back sides as two files.',
     category: 'PDF',
     readTime: '2 min read',
-    relatedToolSlugs: ['/mix-pdf', '/remove-blank-pages', '/ocr-pdf'],
+    relatedToolSlugs: ['/mix-pdf', '/remove-blank-pages', '/ocr-pdf', '/organize-pdf'],
     intro: 'Many scanners read only one side at a time. You end up with one PDF of pages 1, 3, 5 and another of pages 6, 4, 2. Mixing them puts every page back in order.',
     steps: [
       { heading: 'Scan all the front sides', body: 'Put the pile in the scanner and save the result as the first PDF.' },

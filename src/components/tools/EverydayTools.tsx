@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { useState } from 'react';
 import {
   CGPA_FORMULAS,
   UNIT_GROUPS,
@@ -14,12 +13,13 @@ import {
   decodeText,
   encodeText,
   numberToWords,
-  scoreTyping,
   type CgpaFormula,
   type NumberSystem,
   type UnitGroup,
 } from '../../lib/everyday';
 import { CopyButton, Field, Results, SelectField, ToolPage, buttonClass, inputClass, panelClass, quietButtonClass, readNumber, rupees } from './toolKit';
+import { TypingTest } from './TypingTest';
+import { useVariant } from './VariantContext';
 
 const grid = `${panelClass} grid grid-cols-1 sm:grid-cols-2 gap-4`;
 const percent = (v: number) => `${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}%`;
@@ -212,8 +212,9 @@ function Days() {
 }
 
 function UnitConverter() {
-  const [group, setGroup] = useState<UnitGroup>('Length');
-  const [from, setFrom] = useState('Foot');
+  const unit = useVariant()?.preset.unit;
+  const [group, setGroup] = useState<UnitGroup>((unit?.group as UnitGroup) ?? 'Length');
+  const [from, setFrom] = useState(unit?.from ?? 'Foot');
   const [value, setValue] = useState('1');
   const units = Object.keys(UNIT_GROUPS[group]);
   const v = readNumber(value, group === 'Temperature' ? -1e9 : 0);
@@ -251,7 +252,7 @@ function UnitConverter() {
 }
 
 function Words() {
-  const [value, setValue] = useState('125000.50');
+  const [value, setValue] = useState(useVariant()?.preset.words ?? '125000.50');
   const [system, setSystem] = useState('indian');
   const [style, setStyle] = useState('currency');
   const words = numberToWords(value, system as NumberSystem, style === 'currency');
@@ -303,111 +304,6 @@ function Encoder() {
       {error && <p role="alert" className="text-[14px] text-bad-text">{error}</p>}
       <CopyButton text={output} label="Copy result" />
       <p className="text-[13px] text-ink-muted">Encoding is not encryption: anyone can decode it, so don&apos;t use it to hide passwords.</p>
-    </>
-  );
-}
-
-const PASSAGES: Record<string, { label: string; lang: string; text: string }> = {
-  en: {
-    label: 'English',
-    lang: 'en',
-    text: 'Good typing is a habit built a little each day. Keep your eyes on the screen, rest your fingers on the home row, and let accuracy come before speed. When you make fewer mistakes you stop less often, and your pace rises on its own. Ten calm minutes of practice every morning will help more than one long and tiring session at the end of the week. Sit up straight, relax your shoulders, and take a short break whenever your hands feel tired.',
-  },
-  hi: {
-    label: 'हिन्दी',
-    lang: 'hi',
-    text: 'अच्छी टाइपिंग रोज के थोड़े अभ्यास से आती है। अपनी नजर स्क्रीन पर रखें और उंगलियों को सही जगह पर टिकाएं। पहले शुद्धता पर ध्यान दें, गति अपने आप बढ़ जाएगी। कम गलतियां करने से आपको बार बार रुकना नहीं पड़ता। हर सुबह दस मिनट का शांत अभ्यास सप्ताह में एक लंबे अभ्यास से अधिक लाभ देता है।',
-  },
-  mr: {
-    label: 'मराठी',
-    lang: 'mr',
-    text: 'चांगले टायपिंग रोजच्या थोड्या सरावाने येते. आपली नजर पडद्यावर ठेवा आणि बोटे योग्य जागी ठेवा. आधी अचूकतेकडे लक्ष द्या, वेग आपोआप वाढेल. चुका कमी झाल्या की पुन्हा पुन्हा थांबावे लागत नाही. दररोज सकाळी दहा मिनिटांचा शांत सराव आठवड्यातून एकदा केलेल्या लांब सरावापेक्षा जास्त उपयोगी ठरतो.',
-  },
-};
-
-function TypingTest() {
-  const [lang, setLang] = useState('en');
-  const [minutes, setMinutes] = useState('1');
-  const [typed, setTyped] = useState('');
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [elapsed, setElapsed] = useState(0);
-  const [finished, setFinished] = useState(false);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const passage = PASSAGES[lang];
-  const limit = Number(minutes) * 60;
-
-  // Repeat the passage so nobody runs out of text before the time is up.
-  const target = Array.from({ length: Number(minutes) * 3 }, () => passage.text).join(' ');
-
-  useEffect(() => {
-    if (startedAt === null || finished) return;
-    const timer = window.setInterval(() => {
-      const seconds = (Date.now() - startedAt) / 1000;
-      setElapsed(Math.min(seconds, limit));
-      if (seconds >= limit) setFinished(true);
-    }, 200);
-    return () => window.clearInterval(timer);
-  }, [startedAt, finished, limit]);
-
-  const reset = () => {
-    setTyped('');
-    setStartedAt(null);
-    setElapsed(0);
-    setFinished(false);
-    inputRef.current?.focus();
-  };
-
-  const score = scoreTyping(target, typed, elapsed);
-  const expected = Array.from(target);
-  const position = Array.from(typed).length;
-  // Move the visible text forward by whole words as the typist advances.
-  const from = position < 60 ? 0 : target.indexOf(' ', expected.slice(0, position - 60).join('').length) + 1;
-  const done = expected.slice(0, position).join('').slice(from);
-  const next = expected.slice(position).join('').slice(0, 320).replace(/\s\S*$/, '');
-
-  return (
-    <>
-      <div className={grid}>
-        <SelectField label="Language" value={lang} onChange={(v) => { setLang(v); reset(); }} options={Object.entries(PASSAGES).map(([id, p]) => [id, p.label] as const)} />
-        <SelectField label="Time" value={minutes} onChange={(v) => { setMinutes(v); reset(); }} options={[['1', '1 minute'], ['2', '2 minutes'], ['5', '5 minutes']]} />
-      </div>
-      <p lang={passage.lang} className={`${panelClass} text-[18px] leading-relaxed text-ink select-none`}>
-        <span className="text-ink-subtle">{done}</span>
-        <span className="underline decoration-2 decoration-accent underline-offset-4">{next.split(' ')[0]}</span>
-        {next.slice(next.split(' ')[0].length)}
-      </p>
-      <label className="block text-[13px] font-semibold text-ink">
-        {finished ? 'Time is up' : 'Type the text here. The clock starts with your first letter.'}
-        <textarea
-          ref={inputRef}
-          lang={passage.lang}
-          value={typed}
-          readOnly={finished}
-          rows={4}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          onPaste={(e) => e.preventDefault()}
-          onChange={(e) => {
-            if (startedAt === null) setStartedAt(Date.now());
-            setTyped(e.target.value);
-          }}
-          className={`${inputClass} py-2 text-[18px]`}
-        />
-      </label>
-      <Results
-        empty=""
-        items={[
-          [finished ? 'Your speed' : 'Speed so far', `${score.wpm} words a minute`],
-          ['Accuracy', `${score.accuracy}%`],
-          ['Mistakes', String(score.mistakes)],
-          ['Time left', `${Math.ceil(limit - elapsed)} s`],
-        ]}
-      />
-      <button type="button" onClick={reset} className={quietButtonClass}>
-        <RotateCcw className="w-4 h-4" /> Start again
-      </button>
-      <p className="text-[13px] text-ink-muted">One word counts as 5 correct characters, the usual standard. For Hindi and Marathi, switch on your Unicode keyboard first.</p>
     </>
   );
 }

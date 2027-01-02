@@ -55,6 +55,10 @@ import {
 } from './server/security.ts';
 import { createAiRouter } from './server/aiRoutes.ts';
 import { renderPage } from './server/pageHtml.ts';
+import { TOOL_CATALOG } from './src/data/catalog.ts';
+import { GUIDES } from './src/data/guides.ts';
+import { PRODUCT_PAGES } from './src/data/productPages.ts';
+import { TOOL_VARIANTS } from './src/data/toolVariants.ts';
 import { isAdHost, isParentHost, isValidAdSenseClientId, mapAdUnits, pageLoadsAds } from './src/config/adsConfig.ts';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -137,136 +141,20 @@ const adminConfigPatchSchema = z.object({
     .optional(),
 });
 
+/** Change this when the text of the pages changes. Search engines ignore dates that are not true. */
+const CONTENT_UPDATED = '2027-01-02';
+const POLICY_PATHS = ['/about', '/contact', '/privacy', '/terms'];
 const PUBLIC_SITEMAP_PATHS = [
   '/',
-  '/pdf-tools',
-  '/word-tools',
-  '/excel-tools',
-  '/slides-tools',
-  '/image-tools',
-  '/sign-tools',
-  '/ocr-tools',
-  '/merge-pdf',
-  '/split-pdf',
-  '/compress-pdf',
-  '/edit-pdf',
-  '/organize-pdf',
-  '/rotate-pdf',
-  '/crop-pdf',
-  '/extract-pages',
-  '/remove-pages',
-  '/page-numbers',
-  '/watermark-pdf',
-  '/sign-pdf',
-  '/protect-pdf',
-  '/unlock-pdf',
-  '/redact-pdf',
-  '/ocr-pdf',
-  '/pdf-to-text',
-  '/pdf-to-jpg',
-  '/pdf-to-png',
-  '/pdf-to-word',
-  '/pdf-to-excel',
-  '/pdf-to-powerpoint',
-  '/word-editor',
-  '/word-to-pdf',
-  '/word-to-text',
-  '/text-to-word',
-  '/excel-to-pdf',
-  '/csv-to-excel',
-  '/excel-to-csv',
-  '/spreadsheet-viewer',
-  '/powerpoint-to-pdf',
-  '/slide-preview',
-  '/jpg-to-pdf',
-  '/png-to-pdf',
-  '/images-to-pdf',
-  '/compress-image-to-kb',
-  '/image-compressor',
-  '/image-resizer',
-  '/bulk-image-resizer',
-  '/resize-pdf',
-  '/compress-pdf-to-kb',
-  '/pages-per-sheet',
-  '/extract-images-from-pdf',
-  '/fill-pdf-form',
-  '/repair-pdf',
-  '/header-footer-pdf',
-  '/remove-blank-pages',
-  '/mix-pdf',
-  '/gif-memes',
-  '/meme-generator',
-  '/gif-maker',
-  '/video-to-gif',
-  '/gst-calculator',
-  '/sip-calculator',
-  '/fd-calculator',
-  '/discount-calculator',
-  '/cgpa-to-percentage',
-  '/days-calculator',
-  '/unit-converter',
-  '/number-to-words',
-  '/typing-test',
-  '/encoder-decoder',
-  '/heic-to-jpg',
-  '/svg-to-png',
-  '/image-color-picker',
-  '/qr-code-scanner',
-  '/barcode-generator',
-  '/crop-image',
-  '/rotate-flip-image',
-  '/watermark-image',
-  '/passport-photo-maker',
-  '/image-to-base64',
-  '/html-to-pdf',
-  '/markdown-to-pdf',
-  '/compare-pdf',
-  '/grayscale-pdf',
-  '/flatten-pdf',
-  '/pdf-metadata',
-  '/qr-code-generator',
-  '/invoice-generator',
-  '/resume-builder',
-  '/word-counter',
-  '/password-generator',
-  '/json-formatter',
-  '/text-to-speech',
-  '/age-calculator',
-  '/emi-calculator',
-  '/bmi-calculator',
-  '/percentage-calculator',
-  '/case-converter',
-  '/text-diff-checker',
-  '/jpg-to-png',
-  '/png-to-jpg',
-  '/webp-converter',
   '/tools',
-  '/ai-summarizer',
-  '/ai-ask-pdf',
-  '/ai-writer',
-  '/ai-resume-coach',
-  '/ai-translator',
+  ...PRODUCT_PAGES.map((p) => p.slug),
+  ...TOOL_CATALOG.map((t) => t.slug),
+  ...TOOL_VARIANTS.map((v) => v.slug),
   '/ai-directory',
   '/google-workspace',
   '/guides',
-  '/guides/how-to-merge-pdf',
-  '/guides/how-to-compress-pdf',
-  '/guides/how-to-split-pdf',
-  '/guides/how-to-edit-pdf',
-  '/guides/how-to-sign-pdf',
-  '/guides/how-to-convert-word-to-pdf',
-  '/guides/how-to-convert-pdf-to-word',
-  '/guides/how-to-convert-images-to-pdf',
-  '/guides/how-to-make-scanned-pdfs-searchable',
-  '/guides/how-to-protect-pdf',
-  '/guides/how-to-compress-pdf-to-200kb',
-  '/guides/how-to-convert-heic-to-jpg',
-  '/guides/how-to-calculate-gst',
-  '/guides/how-to-merge-front-and-back-scans',
-  '/about',
-  '/contact',
-  '/privacy',
-  '/terms',
+  ...GUIDES.map((g) => g.slug),
+  ...POLICY_PATHS,
 ];
 
 function resolvePublicOrigin(domain: string): string {
@@ -341,7 +229,7 @@ export function createApp() {
   });
   const adminLoginLimiter = createRateLimiter({ windowMs: 60_000, max: 15 });
 
-  // Server-side AI Document Tools (Gemini Interactions API)
+  // Server-side AI Document Tools (Gemini, with OpenAI as backup)
   app.use('/api/ai', createAiRouter());
 
   // Built from the configured publisher ID. Works before ads are switched on, so AdSense can verify it.
@@ -367,7 +255,9 @@ export function createApp() {
   app.get('/sitemap.xml', (_req, res) => {
     const domain = (getConfig().branding.domain || 'amchipdf.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
     const origin = resolvePublicOrigin(domain);
-    const urls = PUBLIC_SITEMAP_PATHS.map((p) => `  <url><loc>${origin}${p}</loc></url>`).join('\n');
+    const urls = PUBLIC_SITEMAP_PATHS.map(
+      (p) => `  <url><loc>${origin}${p}</loc><lastmod>${CONTENT_UPDATED}</lastmod><priority>${p === '/' ? '1.0' : POLICY_PATHS.includes(p) ? '0.3' : '0.8'}</priority></url>`
+    ).join('\n');
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
     return res.send(

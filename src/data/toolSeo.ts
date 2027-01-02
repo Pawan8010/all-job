@@ -175,7 +175,7 @@ export const TOOL_SEO: Record<string, ToolSeo> = {
     ['Will the background become transparent?', 'No. Changing the format keeps the picture as it is, including its background.'],
     ['Will the picture look better?', 'It will look the same. PNG only stops further loss when you save it again.'] ] },
   'png-to-jpg': { title: 'PNG to JPG Converter Free', faqs: [
-    ['What happens to transparent areas?', 'JPG cannot be transparent, so they are filled with a colour you choose.'],
+    ['What colour do transparent areas get?', 'JPG cannot be transparent, so they are filled with a colour you choose.'],
     ['Why convert PNG to JPG?', 'JPG photos are usually much smaller, and many forms accept only JPG.'] ] },
   'webp-converter': { title: 'WebP Converter: WebP to JPG or PNG', faqs: [
     ['Why can I not open a WebP picture?', 'Some older apps do not support it. Convert it to JPG or PNG and it will open.'],
@@ -195,7 +195,7 @@ export const TOOL_SEO: Record<string, ToolSeo> = {
     ['Are the meme templates free to use?', 'Yes. They are our own drawings, not pictures from films or of real people.'] ] },
   'meme-generator': { title: 'Meme Generator Free, No Watermark', faqs: [
     ['How do I make a meme with my own photo?', 'Choose "Use your own photo", type the top and bottom text, and download the picture.'],
-    ['Is there a watermark?', 'No. The downloaded meme has only your picture and your words.'] ] },
+    ['Do memes get a watermark?', 'No. The downloaded meme has only your picture and your words.'] ] },
   'gif-maker': { title: 'GIF Maker: Turn Images into a GIF Free', faqs: [
     ['How do I change the speed?', 'Set the seconds for each picture. Try 0.1 for movement and 1 or more for a slideshow.'],
     ['How do I make the GIF file smaller?', 'Use fewer pictures or a smaller width.'] ] },
@@ -308,7 +308,9 @@ export const TOOL_SEO: Record<string, ToolSeo> = {
     ['Why end with "Only"?', 'It shows the amount is complete, so nobody can add more words after it.'] ] },
   'typing-test': { title: 'Typing Test: English, Hindi and Marathi', faqs: [
     ['How is typing speed measured?', 'Five correct characters count as one word. Your speed is the words you type in a minute.'],
-    ['What is a good typing speed?', 'Around 40 words a minute is a common average. Government typing tests set their own speed, so check the notice.'] ] },
+    ['What is a good typing speed?', 'Around 40 words a minute is a common average. Government typing tests set their own speed, so check the notice.'],
+    ['Can I practise with my own text?', 'Yes. Under Text choose My own text and paste it. You can practise an old exam passage or an article this way.'],
+    ['Are my results saved?', 'Your latest and best results are kept in your browser only. Press Clear to remove them.'] ] },
   'encoder-decoder': { title: 'Base64 Encode, Decode and URL Encoder', faqs: [
     ['Is Base64 a way to hide data?', 'No. Anyone can decode it. Use real encryption for secrets.'],
     ['Why do web addresses contain %20?', 'Spaces and some characters are not allowed in addresses, so they are written as codes. %20 is a space.'] ] },

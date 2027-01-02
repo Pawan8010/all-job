@@ -267,7 +267,7 @@ export function AiToolsWorkspace({
     }
     if (toolId === 'ai-translator') {
       setTranslatorFallback(true);
-      setNotice('Neural translation upgrades automatically when server Gemini AI is enabled. Copy your text into a trusted translator below.');
+      setNotice('Translation is not switched on yet. Copy your text into a trusted translator below.');
       return null;
     }
     return null;
@@ -331,7 +331,7 @@ export function AiToolsWorkspace({
         const localOut = runLocalFallback(askQuestion);
         if (localOut) {
           setUsedOnDevice(true);
-          setNotice('Processed instantly on-device. Add GEMINI_API_KEY on the server for full Gemini AI.');
+          setNotice('Processed instantly on-device. Full AI answers are not switched on yet.');
           return { text: localOut, onDevice: true };
         }
         return null;
@@ -356,7 +356,7 @@ export function AiToolsWorkspace({
         const localOut = runLocalFallback(askQuestion);
         if (localOut) {
           setUsedOnDevice(true);
-          setNotice('Processed instantly on-device. Add GEMINI_API_KEY on the server for full Gemini AI.');
+          setNotice('Processed instantly on-device. Full AI answers are not switched on yet.');
           return { text: localOut, onDevice: true };
         }
         return null;
@@ -529,8 +529,8 @@ export function AiToolsWorkspace({
           <span>
             <strong className="font-semibold text-ink">Instant on-device mode active.</strong>{' '}
             {toolId === 'ai-translator'
-              ? 'Full neural translation activates automatically once GEMINI_API_KEY is configured on the server. Meanwhile, copy your text directly into a translator below.'
-              : 'Summarizer, Ask Document, Rewriter, and Resume Coach run privately right in your browser with zero uploads. They upgrade to Gemini automatically once GEMINI_API_KEY is set on the server.'}
+              ? 'Full neural translation activates automatically once AI is switched on for this site. Meanwhile, copy your text directly into a translator below.'
+              : 'Summarizer, Ask Document, Rewriter, and Resume Coach run privately right in your browser with zero uploads. Full AI answers start once AI is switched on for this site.'}
           </span>
         </div>
       )}
@@ -915,7 +915,7 @@ export function AiToolsWorkspace({
                   Translate into {targetLang}
                 </p>
                 <p className="text-[13.5px] text-ink-muted leading-relaxed">
-                  Server-side neural translation requires <code className="font-mono text-[12px]">GEMINI_API_KEY</code>.
+                  Translation is not switched on for this site yet.
                   Copy your extracted text below and open it in any free translator:
                 </p>
                 <button

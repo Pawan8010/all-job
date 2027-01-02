@@ -96,6 +96,17 @@ import {
   localSummarize,
 } from '../src/lib/localDocAnalyzer.ts';
 
+async function readSitemapPaths(): Promise<string[]> {
+  const server = createApp().listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  try {
+    const xml = await (await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/sitemap.xml`)).text();
+    return [...xml.matchAll(/<loc>https?:\/\/[^/]+([^<]*)<\/loc>/g)].map((match) => match[1]);
+  } finally {
+    server.close();
+  }
+}
+
 describe('AmchiPDF core PDF engine & extra utilities', () => {
   it('merges multiple PDFs into a combined document with accurate page count', async () => {
     const a = await createSamplePdf('Doc A');
@@ -734,13 +745,13 @@ describe('AmchiPDF globally trending browser tools', () => {
 });
 
 describe('AmchiPDF production QA regressions & full-suite integration checks', () => {
-  it('maps every TOOL_CATALOG slug in src/App.tsx and server sitemap', () => {
+  it('maps every TOOL_CATALOG slug in src/App.tsx and server sitemap', async () => {
     const appSource = fs.readFileSync(path.resolve(process.cwd(), 'src', 'App.tsx'), 'utf8');
-    const serverSource = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+    const sitemap = await readSitemapPaths();
     expect(TOOL_CATALOG.length).toBeGreaterThanOrEqual(64);
 
     const missingInApp = TOOL_CATALOG.filter((t) => !appSource.includes(`'${t.slug}'`)).map((t) => t.slug);
-    const missingInServer = TOOL_CATALOG.filter((t) => !serverSource.includes(`'${t.slug}'`)).map((t) => t.slug);
+    const missingInServer = TOOL_CATALOG.filter((t) => !sitemap.includes(t.slug)).map((t) => t.slug);
 
     expect(missingInApp).toEqual([]);
     expect(missingInServer).toEqual([]);
@@ -966,16 +977,16 @@ describe('AmchiImage Studio pure image engine helpers', () => {
 });
 
 describe('AmchiPDF full-platform routing, links & 404 error page integrity', () => {
-  it('verifies all product suites, guides, and guide relatedToolSlugs resolve to real routes and sitemap entries', () => {
-    const serverSource = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+  it('verifies all product suites, guides, and guide relatedToolSlugs resolve to real routes and sitemap entries', async () => {
+    const sitemap = await readSitemapPaths();
     const validToolSlugs = new Set(TOOL_CATALOG.map((t) => t.slug));
 
     for (const suite of PRODUCT_PAGES) {
-      expect(serverSource).toContain(`'${suite.slug}'`);
+      expect(sitemap).toContain(suite.slug);
     }
 
     for (const guide of GUIDES) {
-      expect(serverSource).toContain(`'${guide.slug}'`);
+      expect(sitemap).toContain(guide.slug);
       for (const rel of guide.relatedToolSlugs) {
         expect(validToolSlugs.has(rel)).toBe(true);
       }

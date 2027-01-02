@@ -4,6 +4,9 @@ import { z } from 'zod';
 import { createRateLimiter } from './security.ts';
 
 const AI_MODEL = 'gemini-helium';
+/** Used when Gemini has no key or cannot answer. */
+const BACKUP_MODEL = 'gpt-6-luna';
+const OPENAI_URL = 'https://api.openai.com/v1/responses';
 const MAX_INPUT_CHARS = 45_000;
 
 let cachedClient: GoogleGenAI | null = null;
@@ -52,7 +55,7 @@ const translateSchema = z.object({
   preserveTone: z.boolean().default(true),
 });
 
-function mapGeminiError(err: unknown): { status: number; message: string; code: string } {
+function mapAiError(err: unknown): { status: number; message: string; code: string } {
   const raw = err instanceof Error ? err.message : String(err || 'Unknown error');
   const statusMatch =
     typeof err === 'object' && err !== null && 'status' in err ? Number((err as { status?: unknown }).status) : NaN;
@@ -85,15 +88,7 @@ function mapGeminiError(err: unknown): { status: number; message: string; code: 
   };
 }
 
-async function runTextInteraction(systemInstruction: string, userPrompt: string): Promise<string> {
-  const ai = await getGeminiClient();
-  if (!ai) {
-    const err = new Error('GEMINI_API_KEY not configured') as Error & { status?: number; missingKey?: boolean };
-    err.status = 503;
-    err.missingKey = true;
-    throw err;
-  }
-
+async function askGemini(ai: GoogleGenAI, systemInstruction: string, userPrompt: string): Promise<string> {
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -119,13 +114,90 @@ async function runTextInteraction(systemInstruction: string, userPrompt: string)
   throw lastErr;
 }
 
+/** OpenAI bills every call and these tools are public, so the number of calls in a day is limited. */
+let openAiDay = '';
+let openAiCalls = 0;
+
+function takeOpenAiCall(): boolean {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== openAiDay) {
+    openAiDay = today;
+    openAiCalls = 0;
+  }
+  const setting = process.env.OPENAI_DAILY_LIMIT?.trim();
+  const limit = setting && Number.isFinite(Number(setting)) ? Number(setting) : 300;
+  if (openAiCalls >= limit) return false;
+  openAiCalls += 1;
+  return true;
+}
+
+interface OpenAiResponse {
+  status?: string;
+  output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }>;
+}
+
+async function askOpenAi(apiKey: string, instructions: string, input: string): Promise<string> {
+  const res = await fetch(OPENAI_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({ model: BACKUP_MODEL, instructions, input, max_output_tokens: 16_000, reasoning: { effort: 'low' }, store: false }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  // The reply to a failed call can repeat part of the key, so only the status is kept.
+  if (!res.ok) throw Object.assign(new Error(`OpenAI answered ${res.status}`), { status: res.status });
+  const data = (await res.json()) as OpenAiResponse;
+  const text = (data.output ?? [])
+    .filter((item) => item.type === 'message')
+    .flatMap((item) => item.content ?? [])
+    .filter((part) => part.type === 'output_text')
+    .map((part) => part.text ?? '')
+    .join('')
+    .trim();
+  if (!text) throw new Error('Empty response received from AI model.');
+  return data.status === 'incomplete' ? `${text}\n\n(The answer was too long and stops here. Try a shorter text.)` : text;
+}
+
+/** Asks Gemini first, then OpenAI if Gemini has no key or fails. */
+export async function runTextInteraction(systemInstruction: string, userPrompt: string): Promise<string> {
+  const ai = await getGeminiClient();
+  const openAiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!ai && !openAiKey) throw Object.assign(new Error('No AI key is configured'), { missingKey: true });
+
+  let geminiError: unknown;
+  if (ai) {
+    try {
+      return await askGemini(ai, systemInstruction, userPrompt);
+    } catch (err) {
+      geminiError = err;
+      console.error(`[ai] Gemini failed (${mapAiError(err).code})`);
+    }
+  }
+  if (!openAiKey) throw geminiError;
+  if (!takeOpenAiCall()) throw geminiError ?? Object.assign(new Error('Daily limit reached'), { status: 429 });
+  try {
+    return await askOpenAi(openAiKey, systemInstruction, userPrompt);
+  } catch (err) {
+    console.error(`[ai] OpenAI failed (${mapAiError(err).code})`);
+    throw err;
+  }
+}
+
+function sendAiError(res: Response, err: unknown) {
+  if ((err as { missingKey?: boolean }).missingKey) {
+    return res.status(503).json({ error: 'AI tools are not configured on this server yet.', code: 'AI_NOT_CONFIGURED' });
+  }
+  const mapped = mapAiError(err);
+  return res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
+}
+
 export function createAiRouter() {
   const router = express.Router();
   const aiLimiter = createRateLimiter({ windowMs: 60_000, max: 25 });
 
   router.get('/status', (_req: Request, res: Response) => {
-    const available = Boolean(process.env.GEMINI_API_KEY?.trim());
-    return res.json({ available, model: AI_MODEL });
+    const gemini = Boolean(process.env.GEMINI_API_KEY?.trim());
+    const openAi = Boolean(process.env.OPENAI_API_KEY?.trim());
+    return res.json({ available: gemini || openAi, model: openAi && !gemini ? BACKUP_MODEL : AI_MODEL });
   });
 
   router.use(aiLimiter);
@@ -154,14 +226,7 @@ Format cleanly with plain headings and bullet points using standard Markdown. Do
       const output = await runTextInteraction(system, `${styleGuide}\n\nDocument text:\n"""\n${text}\n"""`);
       return res.json({ result: output, mode, language });
     } catch (err) {
-      if ((err as { missingKey?: boolean }).missingKey) {
-        return res.status(503).json({
-          error: 'AI tools are not configured on this server yet. Please check your environment configuration.',
-          code: 'AI_NOT_CONFIGURED',
-        });
-      }
-      const mapped = mapGeminiError(err);
-      return res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
+      return sendAiError(res, err);
     }
   });
 
@@ -184,14 +249,7 @@ Respond clearly and concisely in clean Markdown.`;
       );
       return res.json({ result: output });
     } catch (err) {
-      if ((err as { missingKey?: boolean }).missingKey) {
-        return res.status(503).json({
-          error: 'AI tools are not configured on this server yet. Please check your environment configuration.',
-          code: 'AI_NOT_CONFIGURED',
-        });
-      }
-      const mapped = mapGeminiError(err);
-      return res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
+      return sendAiError(res, err);
     }
   });
 
@@ -220,14 +278,7 @@ Preserve all factual details, numbers, and names. Output the improved text direc
       const output = await runTextInteraction(system, text);
       return res.json({ result: output, tone });
     } catch (err) {
-      if ((err as { missingKey?: boolean }).missingKey) {
-        return res.status(503).json({
-          error: 'AI tools are not configured on this server yet. Please check your environment configuration.',
-          code: 'AI_NOT_CONFIGURED',
-        });
-      }
-      const mapped = mapGeminiError(err);
-      return res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
+      return sendAiError(res, err);
     }
   });
 
@@ -266,14 +317,7 @@ Format cleanly in readable Markdown.`;
       const output = await runTextInteraction(system, prompt);
       return res.json({ result: output, action });
     } catch (err) {
-      if ((err as { missingKey?: boolean }).missingKey) {
-        return res.status(503).json({
-          error: 'AI tools are not configured on this server yet. Please check your environment configuration.',
-          code: 'AI_NOT_CONFIGURED',
-        });
-      }
-      const mapped = mapGeminiError(err);
-      return res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
+      return sendAiError(res, err);
     }
   });
 
@@ -292,14 +336,7 @@ Return only the translated text with no extra commentary.`;
       const output = await runTextInteraction(system, text);
       return res.json({ result: output, targetLanguage });
     } catch (err) {
-      if ((err as { missingKey?: boolean }).missingKey) {
-        return res.status(503).json({
-          error: 'AI tools are not configured on this server yet. Please check your environment configuration.',
-          code: 'AI_NOT_CONFIGURED',
-        });
-      }
-      const mapped = mapGeminiError(err);
-      return res.status(mapped.status).json({ error: mapped.message, code: mapped.code });
+      return sendAiError(res, err);
     }
   });
 
