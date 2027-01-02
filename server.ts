@@ -141,6 +141,8 @@ const adminConfigPatchSchema = z.object({
     .optional(),
 });
 
+/** Google Search Console code for this site. It is public. GOOGLE_SITE_VERIFICATION can replace it. */
+const SITE_VERIFICATION = 'mYHp5u-xiwdTLQTAfA-2cCq5kql9Mt-9N0JcoxLAJZI';
 /** Change this when the text of the pages changes. Search engines ignore dates that are not true. */
 const CONTENT_UPDATED = '2027-01-02';
 const POLICY_PATHS = ['/about', '/contact', '/privacy', '/terms'];
@@ -940,7 +942,7 @@ async function startServer() {
           origin,
           known: isKnown,
           indexable: isPublic,
-          verification: process.env.GOOGLE_SITE_VERIFICATION,
+          verification: process.env.GOOGLE_SITE_VERIFICATION?.trim() || SITE_VERIFICATION,
           ads: {
             clientId: getConfig().ads.clientId,
             loadScript:
