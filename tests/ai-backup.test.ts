@@ -43,11 +43,12 @@ describe('AI backup', () => {
     let geminiCalls = 0;
     let sent = '';
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-      const request = new Request(input, init);
-      if (new URL(request.url).host === 'api.openai.com') return reply(openAiAnswer);
+      const host = new URL(input instanceof Request ? input.url : String(input)).host;
+      if (host === 'api.openai.com') return reply(openAiAnswer);
       geminiCalls += 1;
-      sent = await request.clone().text();
-      return new Promise<Response>((_resolve, reject) => request.signal.addEventListener('abort', () => reject(request.signal.reason)));
+      const signal = init?.signal ?? (input as Request).signal;
+      sent = input instanceof Request ? await input.clone().text() : String(init?.body);
+      return new Promise<Response>((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
     });
     const start = Date.now();
     expect(await runTextInteraction('s', 'u')).toBe('Backup answer');

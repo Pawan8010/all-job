@@ -89,21 +89,40 @@ function mapAiError(err: unknown): { status: number; message: string; code: stri
   };
 }
 
+/** The library's own time limit does not always fire on long waits, so this one uses a plain timer. */
+async function withTimeLimit<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('The AI model took too long (timeout).')), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function askGemini(ai: GoogleGenAI, systemInstruction: string, userPrompt: string, maxMs: number): Promise<string> {
   const deadline = Date.now() + maxMs;
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const interaction = await ai.interactions.create(
-        {
-          model: AI_MODEL,
-          system_instruction: systemInstruction,
-          input: userPrompt,
-          // The model thinks at length by default, which made people wait half a minute for a sentence.
-          generation_config: { thinking_level: 'minimal' },
-          store: false,
-        },
-        { timeout: deadline - Date.now(), maxRetries: 0 }
+      const timeLeft = deadline - Date.now();
+      const interaction = await withTimeLimit(
+        ai.interactions.create(
+          {
+            model: AI_MODEL,
+            system_instruction: systemInstruction,
+            input: userPrompt,
+            // The model thinks at length by default, which made people wait half a minute for a sentence.
+            generation_config: { thinking_level: 'minimal' },
+            store: false,
+          },
+          { timeout: timeLeft, maxRetries: 0 }
+        ),
+        timeLeft
       );
       const text = interaction.output_text?.trim();
       if (!text) {
