@@ -5,7 +5,7 @@ import { loadPdf } from './pdfPages';
 
 type Progress = (text: string) => void;
 
-async function withPdfJs<T>(bytes: Uint8Array, run: (pdf: any, lib: any) => Promise<T>): Promise<T> {
+export async function withPdfJs<T>(bytes: Uint8Array, run: (pdf: any, lib: any) => Promise<T>): Promise<T> {
   const lib = await getPdfJs();
   const task = lib.getDocument({ data: bytes.slice(), verbosity: 0 });
   try {
@@ -25,7 +25,7 @@ async function withPdfJs<T>(bytes: Uint8Array, run: (pdf: any, lib: any) => Prom
   }
 }
 
-async function drawPage(page: any, scale: number): Promise<HTMLCanvasElement> {
+export async function drawPage(page: any, scale: number): Promise<HTMLCanvasElement> {
   const viewport = page.getViewport({ scale });
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(viewport.width));
@@ -101,6 +101,28 @@ async function shrinkImages(bytes: Uint8Array, maxSide: number, quality: number)
     }
   }
   return doc.save();
+}
+
+/** PDF to Word, Excel or PowerPoint. */
+export async function convertPdfToOffice(kind: 'docx' | 'xlsx' | 'pptx', bytes: Uint8Array, title: string, progress: Progress): Promise<{ blob: Blob; detail: string }> {
+  const { buildDocx, buildPptx, buildXlsx, readPdfPages } = await import('./pdfOffice');
+  const pages = await withPdfJs(bytes, (pdf) => readPdfPages(pdf, (n, total) => progress(`Reading page ${n} of ${total}…`)));
+  if (!pages.some((page) => page.lines.length > 0)) {
+    throw new Error('This PDF is a scan: it holds pictures and no text. Run it through OCR PDF first, then convert the result.');
+  }
+  progress('Building your file…');
+  const office = 'application/vnd.openxmlformats-officedocument.';
+  const count = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`;
+  if (kind === 'docx') {
+    const made = await buildDocx(pages, title);
+    return { blob: new Blob([made.bytes], { type: `${office}wordprocessingml.document` }), detail: `${count}, ${made.paragraphCount} paragraphs` };
+  }
+  if (kind === 'xlsx') {
+    const made = await buildXlsx(pages);
+    return { blob: new Blob([made.bytes], { type: `${office}spreadsheetml.sheet` }), detail: `${count}, ${made.rowCount} rows` };
+  }
+  const made = await buildPptx(pages, title);
+  return { blob: new Blob([made.bytes], { type: `${office}presentationml.presentation` }), detail: `${pages.length} ${pages.length === 1 ? 'slide' : 'slides'}` };
 }
 
 export interface TargetResult {

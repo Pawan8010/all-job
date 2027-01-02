@@ -311,7 +311,8 @@ const BARCODES: Record<string, { label: string; sample: string; help: string }> 
 function BarcodeGenerator() {
   const [format, setFormat] = useState('CODE128');
   const [value, setValue] = useState(BARCODES.CODE128.sample);
-  const [valid, setValid] = useState(false);
+  // null until the barcode library has loaded
+  const [valid, setValid] = useState<boolean | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -356,7 +357,7 @@ function BarcodeGenerator() {
       <div className={`${panelClass} bg-white overflow-x-auto text-center ${valid ? '' : 'hidden'}`}>
         <svg ref={svgRef} role="img" aria-label={`Barcode for ${value}`} className="inline-block max-w-full h-auto" />
       </div>
-      {!valid && <p role="alert" className="text-[14px] text-bad-text">This value does not fit this barcode type. {BARCODES[format].help}</p>}
+      {valid === false && <p role="alert" className="text-[14px] text-bad-text">This value does not fit this barcode type. {BARCODES[format].help}</p>}
       <div className="flex flex-wrap gap-3">
         <button
           type="button"

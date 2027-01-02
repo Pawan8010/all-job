@@ -34,6 +34,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
   && rm -rf /var/lib/apt/lists/*
 
+# A finished LibreOffice profile. Each conversion copies it, which is quicker than making a new one.
+RUN echo profile > /tmp/p.txt \
+  && soffice -env:UserInstallation=file:///opt/libreoffice-profile --headless --convert-to pdf --outdir /tmp /tmp/p.txt \
+  && rm -f /tmp/p.txt /tmp/p.pdf /opt/libreoffice-profile/.lock \
+  && chmod -R a+rX /opt/libreoffice-profile
+
 ENV NODE_ENV=production
 ENV PORT=3000
 

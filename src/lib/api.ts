@@ -108,9 +108,6 @@ export const convertPdfToPptxOnServer = (file: File) =>
 export const convertOfficeToPdfOnServer = (file: File) =>
   postFileConversion('/api/convert/office-to-pdf', file);
 
-export const ocrPdfOnServer = (file: File, lang = 'eng') =>
-  postFileConversion('/api/convert/ocr', file, { lang });
-
 export const protectPdfOnServer = (file: File, password: string) =>
   postFileConversion('/api/convert/protect', file, { password });
 

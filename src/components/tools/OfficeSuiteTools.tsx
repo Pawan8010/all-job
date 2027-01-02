@@ -5,8 +5,6 @@ import { FileDropzone } from '../FileDropzone';
 import {
   ApiRequestError,
   convertOfficeToPdfOnServer,
-  convertPdfToExcelOnServer,
-  convertPdfToPptxOnServer,
   deleteProtectedJob,
   downloadProtectedJob,
 } from '../../lib/api';
@@ -25,6 +23,7 @@ import {
   xlsxBytesToCsv,
 } from '../../lib/pdfToolsExtra';
 import type { ConversionJobResult } from '../../types';
+import { ReadyFile, type FinishedFile } from './ReadyFile';
 import { useEffect, useRef } from 'react';
 
 type OfficeToolId =
@@ -64,6 +63,9 @@ export function OfficeSuiteTools({ toolId }: { toolId: OfficeToolId }) {
 
   // Server conversion job
   const [serverJob, setServerJob] = useState<ConversionJobResult | null>(null);
+  // File made in this browser
+  const [made, setMade] = useState<FinishedFile | null>(null);
+  const [step, setStep] = useState('');
 
   useEffect(() => {
     setError(null);
@@ -73,6 +75,7 @@ export function OfficeSuiteTools({ toolId }: { toolId: OfficeToolId }) {
     setRawExcelBytes(null);
     setSlideBytes(null);
     setServerJob(null);
+    setMade(null);
   }, [toolId]);
 
   useEffect(() => {
@@ -81,16 +84,20 @@ export function OfficeSuiteTools({ toolId }: { toolId: OfficeToolId }) {
     }
   }, [toolId, slideBytes, slideIndex]);
 
-  const runServer = async (file: File) => {
+  const convertFile = async (file: File) => {
     setError(null);
     setServerJob(null);
+    setMade(null);
+    setStep('');
     setBusy(true);
     try {
-      let job: ConversionJobResult;
-      if (toolId === 'pdf-to-excel') job = await convertPdfToExcelOnServer(file);
-      else if (toolId === 'pdf-to-powerpoint') job = await convertPdfToPptxOnServer(file);
-      else job = await convertOfficeToPdfOnServer(file);
-      setServerJob(job);
+      if (toolId === 'pdf-to-excel' || toolId === 'pdf-to-powerpoint') {
+        const { convertPdfToOffice } = await import('../../lib/pdfBrowser');
+        const kind = toolId === 'pdf-to-excel' ? 'xlsx' : 'pptx';
+        const stem = file.name.replace(/\.pdf$/i, '');
+        const result = await convertPdfToOffice(kind, await readFileAsUint8Array(file), stem, setStep);
+        setMade({ ...result, name: sanitizeClientFilename(stem, kind) });
+      } else setServerJob(await convertOfficeToPdfOnServer(file));
     } catch (err) {
       if (err instanceof ApiRequestError) setError({ message: err.message });
       else setError({ message: err instanceof Error ? err.message : 'Conversion failed.' });
@@ -360,7 +367,7 @@ export function OfficeSuiteTools({ toolId }: { toolId: OfficeToolId }) {
     );
   }
 
-  // Server conversions: pdf-to-excel, pdf-to-powerpoint, word-to-pdf, excel-to-pdf, powerpoint-to-pdf
+  // PDF to Excel and PowerPoint run here in the browser. Office files go to LibreOffice on the server.
   const metaMap: Record<string, { title: string; color: string; accept: string; desc: string; sample?: boolean }> = {
     'pdf-to-excel': {
       title: 'PDF to Excel',
@@ -411,25 +418,27 @@ export function OfficeSuiteTools({ toolId }: { toolId: OfficeToolId }) {
       <div className="mt-6">
         <FileDropzone
           accept={info.accept}
-          label={`Upload file for ${info.title}`}
-          hint="Magic bytes and ZIP container safety checks run before processing."
-          onFiles={(files) => void runServer(files[0])}
+          label={`Select a file for ${info.title}`}
+          hint={info.sample ? 'Works on your device. Your PDF is not uploaded.' : 'The file is sent to our server to convert, then deleted.'}
+          onFiles={(files) => void convertFile(files[0])}
           onLoadSample={info.sample ? async () => {
             const bytes = await createSamplePdf(`Amchi ${info.title} Sample`);
-            await runServer(new File([bytes as BlobPart], 'amchipdf-sample.pdf', { type: 'application/pdf' }));
+            await convertFile(new File([bytes as BlobPart], 'amchipdf-sample.pdf', { type: 'application/pdf' }));
           } : undefined}
           sampleLabel="Test with sample PDF"
           disabled={busy}
         />
       </div>
 
-      {busy && <p className="mt-4 text-sm text-ink-muted">Processing securely on server...</p>}
+      {busy && <p className="mt-4 text-sm text-ink-muted">{step || 'Converting on our server. This usually takes 5 to 15 seconds…'}</p>}
 
       {error && (
         <div role="alert" className="mt-5 p-4 rounded-xl bg-[#fef3f2] border border-[#fecdca] text-sm text-[#b42318]">
           <p className="font-semibold">{error.message}</p>
         </div>
       )}
+
+      {made && <ReadyFile file={made} />}
 
       {serverJob && (
         <div className="mt-5 p-5 rounded-xl bg-surface border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">

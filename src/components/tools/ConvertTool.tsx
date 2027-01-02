@@ -5,12 +5,12 @@ import {
   ApiRequestError,
   compressPdfOnServer,
   convertOfficeToPdfOnServer,
-  convertPdfToDocxOnServer,
   deleteProtectedJob,
   downloadProtectedJob,
   fetchCapabilities,
 } from '../../lib/api';
-import { downloadBlob, formatBytes } from '../../lib/files';
+import { downloadBlob, formatBytes, readFileAsUint8Array, sanitizeClientFilename } from '../../lib/files';
+import { ReadyFile, type FinishedFile } from './ReadyFile';
 import { createSamplePdf } from '../../lib/pdfEngine';
 import type { ConversionJobResult, ServerCapabilities } from '../../types';
 
@@ -26,10 +26,13 @@ export function ConvertTool({
   const [error, setError] = useState<{ message: string } | null>(null);
   const [job, setJob] = useState<ConversionJobResult | null>(null);
   const [deleted, setDeleted] = useState(false);
+  const [made, setMade] = useState<FinishedFile | null>(null);
+  const [step, setStep] = useState('');
 
   useEffect(() => {
     setTab(initialTab);
     setJob(null);
+    setMade(null);
     setDeleted(false);
     setError(null);
   }, [initialTab]);
@@ -44,6 +47,8 @@ export function ConvertTool({
 
   const resetJob = () => {
     setJob(null);
+    setMade(null);
+    setStep('');
     setDeleted(false);
     setError(null);
   };
@@ -52,14 +57,12 @@ export function ConvertTool({
     resetJob();
     setBusy(true);
     try {
-      const result = await convertPdfToDocxOnServer(file, file.name);
-      setJob(result);
+      const { convertPdfToOffice } = await import('../../lib/pdfBrowser');
+      const stem = file.name.replace(/\.pdf$/i, '');
+      const result = await convertPdfToOffice('docx', await readFileAsUint8Array(file), stem, setStep);
+      setMade({ ...result, name: sanitizeClientFilename(stem, 'docx') });
     } catch (err) {
-      if (err instanceof ApiRequestError) {
-        setError({ message: err.message });
-      } else {
-        setError({ message: err instanceof Error ? err.message : 'DOCX export failed.' });
-      }
+      setError({ message: err instanceof Error ? err.message : 'This PDF could not be converted.' });
     } finally {
       setBusy(false);
     }
@@ -197,14 +200,12 @@ export function ConvertTool({
         <div className="space-y-4">
           <div className="text-[13px] text-ink-muted flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-ok-text shrink-0" />
-            <span>
-              Available now — powered by server-side <code className="font-mono text-xs">pdfjs-dist</code> text extraction and the <code className="font-mono text-xs">docx</code> OOXML builder.
-            </span>
+            <span>Works on your device. Your PDF is not uploaded.</span>
           </div>
           <FileDropzone
             accept="application/pdf,.pdf"
-            label="Upload a PDF to export as DOCX"
-            hint={`Extracts selectable text, headings, and page breaks into a genuine Word (.docx) document. Max ${caps?.maxUploadMb ?? 25} MB.`}
+            label="Select a PDF to turn into Word"
+            hint="Text, headings and page breaks become an editable Word (.docx) document."
             onFiles={(files) => void runPdfToDocx(files[0])}
             onLoadSample={async () => {
               const sample = await loadSampleFile('amchipdf-report.pdf');
@@ -298,7 +299,7 @@ export function ConvertTool({
       )}
 
       {busy && (
-        <p className="mt-4 text-sm text-ink-muted">Processing document securely...</p>
+        <p className="mt-4 text-sm text-ink-muted">{step || 'Processing document securely...'}</p>
       )}
 
       {error && (
@@ -309,6 +310,8 @@ export function ConvertTool({
           <p className="font-semibold">{error.message}</p>
         </div>
       )}
+
+      {made && <ReadyFile file={made} />}
 
       {job && (
         <div className="mt-6 bg-surface border border-line rounded-xl p-5">

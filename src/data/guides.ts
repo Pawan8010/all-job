@@ -148,7 +148,7 @@ export const GUIDES: GuideArticle[] = [
     intro: 'AmchiPDF extracts positioned text runs from PDFs and builds a clean, standard OOXML .docx document you can open in AmchiWord, Microsoft Word, or LibreOffice Writer.',
     steps: [
       { heading: 'Upload a selectable PDF', body: 'Choose your PDF file in PDF to Word. Scanned image PDFs require OCR before editable Word text can be extracted.' },
-      { heading: 'Run conversion', body: 'The server parses lines, detects larger heading sizes, inserts page breaks, and generates a genuine .docx archive.' },
+      { heading: 'Run conversion', body: 'The tool finds the lines and larger headings, adds page breaks and builds a .docx file. This happens on your device, so the PDF is not uploaded.' },
       { heading: 'Open and refine', body: 'Download the .docx file or re-open it in AmchiWord Editor to fine-tune styling and tables.' },
     ],
     commonErrors: [

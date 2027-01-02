@@ -181,8 +181,7 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     description: 'Turn a scanned PDF into one you can search, select and copy text from.',
     product: 'ocr',
     category: 'ocr',
-    execution: 'setup',
-    requiredEngine: 'ocrmypdf',
+    execution: 'device',
     keywords: ['scan', 'searchable', 'tesseract', 'ocr'],
   },
   {
@@ -234,7 +233,7 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     description: 'Convert selectable PDF text and headings into an editable .docx file.',
     product: 'word',
     category: 'word',
-    execution: 'server',
+    execution: 'device',
     popular: true,
     keywords: ['docx', 'doc', 'convert', 'word'],
   },
@@ -306,7 +305,7 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     description: 'Move tables from a PDF into an Excel (.xlsx) file you can edit.',
     product: 'excel',
     category: 'excel',
-    execution: 'server',
+    execution: 'device',
     keywords: ['xlsx', 'table', 'spreadsheet', 'pdf'],
   },
   {
@@ -337,7 +336,7 @@ export const TOOL_CATALOG: ToolDefinition[] = [
     description: 'Convert PDF pages into editable 16:9 PowerPoint (.pptx) slides.',
     product: 'slides',
     category: 'slides',
-    execution: 'server',
+    execution: 'device',
     keywords: ['pptx', 'slides', 'presentation', 'pdf'],
   },
   {

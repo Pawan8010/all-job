@@ -21,32 +21,19 @@ import {
   type User,
 } from 'firebase/auth';
 import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
-import {
   auth,
-  db,
   googleProvider,
   googleWorkspaceProvider,
   handleFirestoreError,
   OperationType,
-  testConnection,
 } from '../firebase';
 import type { ToolDefinition } from '../data/catalog';
 import {
   clearWorkspaceAccessToken,
   setWorkspaceAccessToken,
 } from '../lib/googleWorkspace';
+
+const loadStore = () => import('../firebaseStore');
 
 export interface SavedToolRef {
   toolId: string;
@@ -199,8 +186,9 @@ function writeLocalFavorites(uid: string, items: SavedToolRef[]): void {
   }
 }
 
-function saveFavoriteToCloud(uid: string, tool: SavedToolRef): Promise<void> {
-  return setDoc(doc(db, 'users', uid, 'favorites', tool.toolId), {
+async function saveFavoriteToCloud(uid: string, tool: SavedToolRef): Promise<void> {
+  const { db, doc, serverTimestamp, setDoc } = await loadStore();
+  await setDoc(doc(db, 'users', uid, 'favorites', tool.toolId), {
     ownerId: uid,
     toolId: tool.toolId,
     title: tool.title,
@@ -326,10 +314,6 @@ export function FirebaseAuthProvider({
     setAuthError(formatReadableAuthError(err, label));
   }, []);
 
-  useEffect(() => {
-    void testConnection();
-  }, []);
-
   // Real-time cross-tab sync for Recent Tools history tray
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -362,6 +346,7 @@ export function FirebaseAuthProvider({
       const recentPath = `users/${uid}/recent`;
 
       try {
+        const { db, doc, getDoc, serverTimestamp, setDoc } = await loadStore();
         const userRef = doc(db, 'users', uid);
         const userSnap = await getDoc(userRef);
 
@@ -396,6 +381,7 @@ export function FirebaseAuthProvider({
       }
 
       try {
+        const { collection, db, getDocs, limit, query, where } = await loadStore();
         const favQ = query(collection(db, 'users', uid, 'favorites'), where('ownerId', '==', uid), limit(100));
         const favSnap = await getDocs(favQ);
         const nextFavs: SavedToolRef[] = favSnap.docs
@@ -430,6 +416,7 @@ export function FirebaseAuthProvider({
       }
 
       try {
+        const { collection, db, getDocs, limit, query, where } = await loadStore();
         const recQ = query(collection(db, 'users', uid, 'recent'), where('ownerId', '==', uid), limit(12));
         const recSnap = await getDocs(recQ);
         const nextRec: SavedToolRef[] = recSnap.docs
@@ -693,6 +680,7 @@ export function FirebaseAuthProvider({
       try {
         await updateProfile(current, { displayName: cleanName });
         if (isAccountVerified(current) && profileReadyUidRef.current === current.uid) {
+          const { db, doc, serverTimestamp, updateDoc } = await loadStore();
           await updateDoc(doc(db, 'users', current.uid), {
             displayName: cleanName,
             updatedAt: serverTimestamp(),
@@ -730,6 +718,7 @@ export function FirebaseAuthProvider({
     }
     setAuthBusy(true);
     try {
+      const { collection, db, deleteDoc, getDocs, limit, query, where } = await loadStore();
       const recQ = query(
         collection(db, 'users', current.uid, 'recent'),
         where('ownerId', '==', current.uid),
@@ -799,6 +788,7 @@ export function FirebaseAuthProvider({
         replaceWith();
         showNotice(`Removed "${tool.title}" from favorites.`);
         try {
+          const { db, deleteDoc, doc } = await loadStore();
           await deleteDoc(doc(db, 'users', uid, 'favorites', tool.id));
         } catch (err) {
           try {
@@ -863,9 +853,10 @@ export function FirebaseAuthProvider({
       lastCloudSyncRef.current.set(tool.id, now);
 
       const docPath = `users/${user.uid}/recent/${tool.id}`;
-      const docRef = doc(db, 'users', user.uid, 'recent', tool.id);
 
       try {
+        const { db, doc, getDoc, serverTimestamp, setDoc, updateDoc } = await loadStore();
+        const docRef = doc(db, 'users', user.uid, 'recent', tool.id);
         const snap = await getDoc(docRef);
         if (snap.exists()) {
           await updateDoc(docRef, {
@@ -898,6 +889,7 @@ export function FirebaseAuthProvider({
       if (!authReady || !user || !isAccountVerified(user) || profileReadyUidRef.current !== user.uid) return;
       const userPath = `users/${user.uid}`;
       try {
+        const { db, doc, serverTimestamp, updateDoc } = await loadStore();
         await updateDoc(doc(db, 'users', user.uid), {
           theme,
           updatedAt: serverTimestamp(),

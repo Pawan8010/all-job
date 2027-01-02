@@ -55,6 +55,7 @@ import {
 } from './server/security.ts';
 import { createAiRouter } from './server/aiRoutes.ts';
 import { renderPage, pickVerification } from './server/pageHtml.ts';
+import { servePrecompressed } from './server/precompressed.ts';
 import { TOOL_CATALOG } from './src/data/catalog.ts';
 import { GUIDES } from './src/data/guides.ts';
 import { PRODUCT_PAGES } from './src/data/productPages.ts';
@@ -208,6 +209,10 @@ export function createApp() {
     return next();
   });
 
+  // Files that were compressed during the build are sent as they are. Compressing the large
+  // scripts again for every visitor kept a small server busy.
+  if (process.env.NODE_ENV === 'production') app.use(servePrecompressed(path.resolve(process.cwd(), 'dist')));
+
   app.use(compression());
 
   // One address per page: /merge-pdf/ goes to /merge-pdf. A path like //other.site is left alone.
@@ -288,7 +293,7 @@ export function createApp() {
   app.get('/api/capabilities', async (req, res, next) => {
     try {
       res.setHeader('Cache-Control', req.query.refresh === '1' ? 'no-store' : 'public, max-age=60');
-      const capabilities = await probeCapabilities(req.query.refresh === '1');
+      const capabilities = await probeCapabilities();
       // Public endpoint: keep install commands and server paths out of it.
       res.json(JSON.parse(JSON.stringify(capabilities, (key, value) => (key === 'installHint' || key === 'binary' ? undefined : value))));
     } catch (err) {
@@ -770,7 +775,7 @@ export function createApp() {
   app.get('/api/admin/overview', requireAdminAuth, async (_req, res, next) => {
     try {
       const cfg = getConfig();
-      const caps = await probeCapabilities(false);
+      const caps = await probeCapabilities();
       const processing = getJobSummaryList();
       const totalRevenue = cfg.revenue.reduce((sum, r) => sum + r.amountUsd, 0);
       const verifiedRevenue = cfg.revenue.filter((r) => r.verified).reduce((sum, r) => sum + r.amountUsd, 0);
@@ -898,7 +903,7 @@ async function startServer() {
           // The home page goes through renderPage like every other page.
           index: false,
           setHeaders: (res, filePath) => {
-            if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            if (filePath.includes(`${path.sep}assets${path.sep}`) || filePath.includes(`${path.sep}ocr${path.sep}`)) {
               res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
             } else if (filePath.endsWith('.html')) {
               res.setHeader('Cache-Control', 'no-cache');

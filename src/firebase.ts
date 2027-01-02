@@ -1,25 +1,8 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore, initializeFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
-const firestoreDatabaseId = firebaseConfig.firestoreDatabaseId;
-function createDb() {
-  try {
-    if (typeof window !== 'undefined') {
-      return initializeFirestore(
-        app,
-        { experimentalForceLongPolling: true },
-        firestoreDatabaseId
-      );
-    }
-    return firestoreDatabaseId ? getFirestore(app, firestoreDatabaseId) : getFirestore(app);
-  } catch {
-    return firestoreDatabaseId ? getFirestore(app, firestoreDatabaseId) : getFirestore(app);
-  }
-}
-export const db = createDb();
+export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/drive.file',
@@ -92,28 +75,4 @@ export function handleFirestoreError(
   };
   console.error('Firestore Error:', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
-}
-
-export async function testConnection(): Promise<void> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return;
-  }
-  const ref = doc(db, 'test', 'connection');
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      await getDocFromServer(ref);
-      return;
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      // Permission denied on /test/connection confirms the server was reached under default-deny rules.
-      if (!msg.includes('the client is offline')) {
-        return;
-      }
-      if (attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-      } else if (typeof navigator === 'undefined' || navigator.onLine !== false) {
-        console.warn('Firestore connection check could not reach the server (client appears offline or Firestore endpoint is blocked).');
-      }
-    }
-  }
 }

@@ -6,7 +6,6 @@ import {
   ApiRequestError,
   deleteProtectedJob,
   downloadProtectedJob,
-  ocrPdfOnServer,
   protectPdfOnServer,
   unlockPdfOnServer,
 } from '../../lib/api';
@@ -76,6 +75,7 @@ export function QuickPdfTools({
   const [wmAngle, setWmAngle] = useState(-35);
   const [password, setPassword] = useState('');
   const [ocrLang, setOcrLang] = useState('eng');
+  const [ocrStep, setOcrStep] = useState('');
 
   // Redact visual boxes
   const redactCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -97,10 +97,11 @@ export function QuickPdfTools({
   const [outName, setOutName] = useState('');
   const [serverJob, setServerJob] = useState<ConversionJobResult | null>(null);
 
-  const isServerTool = toolId === 'protect-pdf' || toolId === 'unlock-pdf' || toolId === 'ocr-pdf';
+  const isServerTool = toolId === 'protect-pdf' || toolId === 'unlock-pdf';
 
   useEffect(() => {
     setError(null);
+    setOcrStep('');
     setOutBytes(null);
     setOutText(null);
     setServerJob(null);
@@ -117,6 +118,7 @@ export function QuickPdfTools({
 
   const loadLocal = async (bytes: Uint8Array, name: string) => {
     setError(null);
+    setOcrStep('');
     setOutBytes(null);
     setOutText(null);
     setServerJob(null);
@@ -195,12 +197,19 @@ export function QuickPdfTools({
         const res = await flattenRedactPdf(pdfBytes, redactBoxes);
         setOutBytes(res);
         setOutName(sanitizeClientFilename(`${stem}-redacted`, 'pdf'));
+      } else if (toolId === 'ocr-pdf') {
+        setOcrStep('');
+        const { ocrPdf } = await import('../../lib/ocrBrowser');
+        const res = await ocrPdf(pdfBytes, ocrLang, setOcrStep);
+        if (res.recognized === 0) throw new Error('This PDF already has text you can select, so it does not need OCR. Use PDF to Text to copy the words out.');
+        setOutBytes(res.bytes);
+        setOutName(sanitizeClientFilename(`${stem}-ocr`, 'pdf'));
+        setOcrStep(`Done. ${res.recognized} of ${res.pages} ${res.pages === 1 ? 'page' : 'pages'} can now be searched and copied.`);
       } else if (isServerTool) {
         const f = new File([pdfBytes as BlobPart], fileName || 'document.pdf', { type: 'application/pdf' });
         let job: ConversionJobResult;
         if (toolId === 'protect-pdf') job = await protectPdfOnServer(f, password);
-        else if (toolId === 'unlock-pdf') job = await unlockPdfOnServer(f, password);
-        else job = await ocrPdfOnServer(f, ocrLang);
+        else job = await unlockPdfOnServer(f, password);
         setServerJob(job);
       }
     } catch (err) {
@@ -223,7 +232,7 @@ export function QuickPdfTools({
     'redact-pdf': { title: 'Redact PDF (Visual Flatten)', desc: 'Draw black boxes on any page. Every page is then saved as a picture, so the hidden words are gone.' },
     'protect-pdf': { title: 'Protect PDF', desc: 'Apply password encryption securely on the server (AES-256 via qpdf or 128-bit via Ghostscript).' },
     'unlock-pdf': { title: 'Unlock PDF', desc: 'Remove password protection from PDFs you own securely on the server.' },
-    'ocr-pdf': { title: 'OCR PDF', desc: 'Add a searchable text layer to scanned PDFs via OCRmyPDF and Tesseract when enabled on the host.' },
+    'ocr-pdf': { title: 'OCR PDF', desc: 'Read the words in a scanned PDF so you can search, select and copy them. Works in English, Hindi and Marathi.' },
   };
 
   return (
@@ -258,7 +267,7 @@ export function QuickPdfTools({
           <div className="flex gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#9a5b04]" />
             <span>
-              Full scanned-image OCR requires <code className="font-mono">ocrmypdf</code> and <code className="font-mono">tesseract</code> on the server host. If your PDF already has selectable text, you can extract or summarize it immediately right in your browser:
+              OCR runs on your device, so keep this page open until it is done. If you can already select the words in your PDF, you do not need OCR:
             </span>
           </div>
           {onNavigate && (
@@ -489,6 +498,8 @@ export function QuickPdfTools({
             >
               {busy ? 'Processing...' : `Run ${TITLES[toolId].title}`}
             </button>
+
+            {toolId === 'ocr-pdf' && ocrStep && !error && <p role="status" className="text-sm text-ink-muted tabular-nums">{ocrStep}</p>}
 
             {outBytes && (
               <button

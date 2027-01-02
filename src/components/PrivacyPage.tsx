@@ -22,7 +22,7 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
             1. Browser-only PDF, Word, Excel & Image processing
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
-            Merging, splitting, rotating, organizing, cropping, page numbering, watermarking, visual flatten redaction, AmchiWord editing, CSV/Excel conversion, image conversion, calculators, text utilities, and PDF annotations execute entirely in your browser tab. These files never leave your device.
+            Merging, splitting, rotating, organizing, cropping, page numbering, watermarking, visual flatten redaction, AmchiWord editing, PDF to Word, Excel and PowerPoint, text recognition (OCR), CSV/Excel conversion, image conversion, calculators, text utilities, and PDF annotations execute entirely in your browser tab. These files never leave your device.
           </p>
         </section>
 
@@ -31,7 +31,7 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
             2. Protected server conversions
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
-            Server endpoints (<code className="font-mono text-[13px]">PDF → DOCX</code>, <code className="font-mono text-[13px]">PDF → Excel</code>, <code className="font-mono text-[13px]">PDF → PowerPoint</code>, <code className="font-mono text-[13px]">Compress PDF</code>, <code className="font-mono text-[13px]">Office → PDF</code>, <code className="font-mono text-[13px]">OCR</code>, and <code className="font-mono text-[13px]">Protect/Unlock</code>) verify real file magic bytes, inspect ZIP containers against decompression bombs, cap upload sizes and concurrency, enforce per-IP rate limits, and store temporary files inside an isolated temp directory.
+            Server endpoints (<code className="font-mono text-[13px]">Compress PDF</code>, <code className="font-mono text-[13px]">Office → PDF</code>, and <code className="font-mono text-[13px]">Protect/Unlock</code>) verify real file magic bytes, inspect ZIP containers against decompression bombs, cap upload sizes and concurrency, enforce per-IP rate limits, and store temporary files inside an isolated temp directory.
           </p>
         </section>
 
