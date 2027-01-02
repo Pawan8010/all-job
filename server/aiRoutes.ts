@@ -6,6 +6,7 @@ import { createRateLimiter } from './security.ts';
 const AI_MODEL = 'gemini-helium';
 /** Used when Gemini has no key or cannot answer. */
 const BACKUP_MODEL = 'gpt-6-luna';
+const GEMINI_WAIT_MS = 15_000;
 const OPENAI_URL = 'https://api.openai.com/v1/responses';
 const MAX_INPUT_CHARS = 45_000;
 
@@ -88,16 +89,22 @@ function mapAiError(err: unknown): { status: number; message: string; code: stri
   };
 }
 
-async function askGemini(ai: GoogleGenAI, systemInstruction: string, userPrompt: string): Promise<string> {
+async function askGemini(ai: GoogleGenAI, systemInstruction: string, userPrompt: string, maxMs: number): Promise<string> {
+  const deadline = Date.now() + maxMs;
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const interaction = await ai.interactions.create({
-        model: AI_MODEL,
-        system_instruction: systemInstruction,
-        input: userPrompt,
-        store: false,
-      });
+      const interaction = await ai.interactions.create(
+        {
+          model: AI_MODEL,
+          system_instruction: systemInstruction,
+          input: userPrompt,
+          // The model thinks at length by default, which made people wait half a minute for a sentence.
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
+        },
+        { timeout: deadline - Date.now(), maxRetries: 0 }
+      );
       const text = interaction.output_text?.trim();
       if (!text) {
         throw new Error('Empty response received from AI model.');
@@ -107,7 +114,7 @@ async function askGemini(ai: GoogleGenAI, systemInstruction: string, userPrompt:
       lastErr = err;
       const msg = err instanceof Error ? err.message : '';
       const retryable = /503|500|UNAVAILABLE|fetch failed|ECONNRESET|timeout/i.test(msg);
-      if (!retryable || attempt === 1) break;
+      if (!retryable || attempt === 1 || deadline - Date.now() < 3_000) break;
       await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
     }
   }
@@ -141,7 +148,7 @@ async function askOpenAi(apiKey: string, instructions: string, input: string): P
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({ model: BACKUP_MODEL, instructions, input, max_output_tokens: 16_000, reasoning: { effort: 'low' }, store: false }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(45_000),
   });
   // The reply to a failed call can repeat part of the key, so only the status is kept.
   if (!res.ok) throw Object.assign(new Error(`OpenAI answered ${res.status}`), { status: res.status });
@@ -166,7 +173,8 @@ export async function runTextInteraction(systemInstruction: string, userPrompt: 
   let geminiError: unknown;
   if (ai) {
     try {
-      return await askGemini(ai, systemInstruction, userPrompt);
+      // With a backup ready there is no reason to wait long for a slow answer.
+      return await askGemini(ai, systemInstruction, userPrompt, openAiKey ? GEMINI_WAIT_MS : 60_000);
     } catch (err) {
       geminiError = err;
       console.error(`[ai] Gemini failed (${mapAiError(err).code})`);

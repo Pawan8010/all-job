@@ -37,6 +37,25 @@ describe('AI backup', () => {
     expect(calls[0].host).toContain('googleapis.com');
   });
 
+  it('does not wait long for a slow Gemini, and asks it for a quick answer', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'test-gemini');
+    vi.stubEnv('OPENAI_API_KEY', 'test-openai');
+    let geminiCalls = 0;
+    let sent = '';
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      if (new URL(request.url).host === 'api.openai.com') return reply(openAiAnswer);
+      geminiCalls += 1;
+      sent = await request.clone().text();
+      return new Promise<Response>((_resolve, reject) => request.signal.addEventListener('abort', () => reject(request.signal.reason)));
+    });
+    const start = Date.now();
+    expect(await runTextInteraction('s', 'u')).toBe('Backup answer');
+    expect(Date.now() - start).toBeLessThan(18_000);
+    expect(geminiCalls).toBe(1);
+    expect(sent).toContain('"thinking_level":"minimal"');
+  }, 25_000);
+
   it('says when an answer was cut short', async () => {
     vi.stubEnv('GEMINI_API_KEY', '');
     vi.stubEnv('OPENAI_API_KEY', 'test-openai');
