@@ -377,7 +377,7 @@ describe('AmchiPDF Express API, SEO endpoints, access control & admin console', 
     expect(statusRes.status).toBe(200);
     const status = await statusRes.json();
     expect(typeof status.available).toBe('boolean');
-    expect(status.model).toBe('gemini-helium');
+    expect(status.model).toBe('gemini-3.5-flash-lite');
 
     const badRes = await fetch(`${baseUrl}/api/ai/summarize`, {
       method: 'POST',

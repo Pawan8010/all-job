@@ -37,25 +37,29 @@ describe('AI backup', () => {
     expect(calls[0].host).toContain('googleapis.com');
   });
 
-  it('does not wait long for a slow Gemini, and asks it for a quick answer', async () => {
+  it('moves on from a slow model, and asks Gemini for quick answers', async () => {
     vi.stubEnv('GEMINI_API_KEY', 'test-gemini');
     vi.stubEnv('OPENAI_API_KEY', 'test-openai');
-    let geminiCalls = 0;
-    let sent = '';
+    const sent: Array<{ model: string; generation_config: unknown }> = [];
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-      const host = new URL(input instanceof Request ? input.url : String(input)).host;
-      if (host === 'api.openai.com') return reply(openAiAnswer);
-      geminiCalls += 1;
-      const signal = init?.signal ?? (input as Request).signal;
-      sent = input instanceof Request ? await input.clone().text() : String(init?.body);
-      return new Promise<Response>((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+      const request = new Request(input, init);
+      if (new URL(request.url).host === 'api.openai.com') return reply(openAiAnswer);
+      sent.push(JSON.parse(await request.text()));
+      return sent.length === 1 ? new Promise<Response>(() => {}) : reply({ error: { code: 429, message: 'quota' } }, 429);
     });
     const start = Date.now();
     expect(await runTextInteraction('s', 'u')).toBe('Backup answer');
     expect(Date.now() - start).toBeLessThan(18_000);
-    expect(geminiCalls).toBe(1);
-    expect(sent).toContain('"thinking_level":"minimal"');
+    expect(sent.map((body) => body.model)).toEqual(['gemini-3.5-flash-lite', 'gemini-helium']);
+    for (const body of sent) expect(body.generation_config).toEqual({ thinking_level: 'minimal' });
   }, 25_000);
+
+  it('tells visitors that Gemini is busy, not that the backup key is wrong', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'test-gemini');
+    vi.stubEnv('OPENAI_API_KEY', 'wrong');
+    mockFetch(() => reply({ error: { code: 429, message: 'quota' } }, 429), () => reply({}, 401));
+    await expect(runTextInteraction('s', 'u')).rejects.toMatchObject({ status: 429 });
+  });
 
   it('says when an answer was cut short', async () => {
     vi.stubEnv('GEMINI_API_KEY', '');

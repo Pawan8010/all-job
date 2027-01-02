@@ -3,10 +3,14 @@ import type { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { createRateLimiter } from './security.ts';
 
-const AI_MODEL = 'gemini-helium';
-/** Used when Gemini has no key or cannot answer. */
+/** The fastest model goes first. The second one has its own free quota and takes over when the first is busy. */
+const AI_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_MODELS = [
+  { model: AI_MODEL, waitMs: 15_000 },
+  { model: 'gemini-helium', waitMs: 30_000 },
+];
+/** Used when Gemini has no key or neither model can answer. */
 const BACKUP_MODEL = 'gpt-6-luna';
-const GEMINI_WAIT_MS = 15_000;
 const OPENAI_URL = 'https://api.openai.com/v1/responses';
 const MAX_INPUT_CHARS = 45_000;
 
@@ -104,40 +108,24 @@ async function withTimeLimit<T>(work: Promise<T>, ms: number): Promise<T> {
   }
 }
 
-async function askGemini(ai: GoogleGenAI, systemInstruction: string, userPrompt: string, maxMs: number): Promise<string> {
-  const deadline = Date.now() + maxMs;
-  let lastErr: unknown;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const timeLeft = deadline - Date.now();
-      const interaction = await withTimeLimit(
-        ai.interactions.create(
-          {
-            model: AI_MODEL,
-            system_instruction: systemInstruction,
-            input: userPrompt,
-            // The model thinks at length by default, which made people wait half a minute for a sentence.
-            generation_config: { thinking_level: 'minimal' },
-            store: false,
-          },
-          { timeout: timeLeft, maxRetries: 0 }
-        ),
-        timeLeft
-      );
-      const text = interaction.output_text?.trim();
-      if (!text) {
-        throw new Error('Empty response received from AI model.');
-      }
-      return text;
-    } catch (err) {
-      lastErr = err;
-      const msg = err instanceof Error ? err.message : '';
-      const retryable = /503|500|UNAVAILABLE|fetch failed|ECONNRESET|timeout/i.test(msg);
-      if (!retryable || attempt === 1 || deadline - Date.now() < 3_000) break;
-      await new Promise((r) => setTimeout(r, 450 * (attempt + 1)));
-    }
-  }
-  throw lastErr;
+async function askGemini(ai: GoogleGenAI, model: string, waitMs: number, systemInstruction: string, userPrompt: string): Promise<string> {
+  const interaction = await withTimeLimit(
+    ai.interactions.create(
+      {
+        model,
+        system_instruction: systemInstruction,
+        input: userPrompt,
+        // Long thinking made people wait half a minute for a sentence.
+        generation_config: { thinking_level: 'minimal' },
+        store: false,
+      },
+      { timeout: waitMs, maxRetries: 0 }
+    ),
+    waitMs
+  );
+  const text = interaction.output_text?.trim();
+  if (!text) throw new Error('Empty response received from AI model.');
+  return text;
 }
 
 /** OpenAI bills every call and these tools are public, so the number of calls in a day is limited. */
@@ -183,30 +171,33 @@ async function askOpenAi(apiKey: string, instructions: string, input: string): P
   return data.status === 'incomplete' ? `${text}\n\n(The answer was too long and stops here. Try a shorter text.)` : text;
 }
 
-/** Asks Gemini first, then OpenAI if Gemini has no key or fails. */
+/** Asks both Gemini models, then OpenAI. If nobody answers, visitors get the first reason, which is the useful one. */
 export async function runTextInteraction(systemInstruction: string, userPrompt: string): Promise<string> {
   const ai = await getGeminiClient();
   const openAiKey = process.env.OPENAI_API_KEY?.trim();
   if (!ai && !openAiKey) throw Object.assign(new Error('No AI key is configured'), { missingKey: true });
 
-  let geminiError: unknown;
-  if (ai) {
+  let firstError: unknown;
+  const failed = (model: string, err: unknown) => {
+    firstError ??= err;
+    console.error(`[ai] ${model} failed (${mapAiError(err).code})`);
+  };
+  for (const { model, waitMs } of ai ? GEMINI_MODELS : []) {
     try {
-      // With a backup ready there is no reason to wait long for a slow answer.
-      return await askGemini(ai, systemInstruction, userPrompt, openAiKey ? GEMINI_WAIT_MS : 60_000);
+      return await askGemini(ai!, model, waitMs, systemInstruction, userPrompt);
     } catch (err) {
-      geminiError = err;
-      console.error(`[ai] Gemini failed (${mapAiError(err).code})`);
+      failed(model, err);
     }
   }
-  if (!openAiKey) throw geminiError;
-  if (!takeOpenAiCall()) throw geminiError ?? Object.assign(new Error('Daily limit reached'), { status: 429 });
-  try {
-    return await askOpenAi(openAiKey, systemInstruction, userPrompt);
-  } catch (err) {
-    console.error(`[ai] OpenAI failed (${mapAiError(err).code})`);
-    throw err;
+  if (openAiKey) {
+    try {
+      if (!takeOpenAiCall()) throw Object.assign(new Error('Daily limit reached'), { status: 429 });
+      return await askOpenAi(openAiKey, systemInstruction, userPrompt);
+    } catch (err) {
+      failed(BACKUP_MODEL, err);
+    }
   }
+  throw firstError;
 }
 
 function sendAiError(res: Response, err: unknown) {
