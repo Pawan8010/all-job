@@ -933,7 +933,7 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
                 Save favorite tools across devices.
               </h2>
               <p className="text-[14px] text-[var(--footer-muted)] mt-1">
-                Google &middot; Apple &middot; Email &middot; Phone OTP
+                Google or email
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">

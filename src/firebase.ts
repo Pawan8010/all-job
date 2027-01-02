@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, OAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore, initializeFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -37,9 +37,6 @@ googleWorkspaceProvider.setCustomParameters({ prompt: 'select_account' });
 for (const scope of WORKSPACE_SCOPES) {
   googleWorkspaceProvider.addScope(scope);
 }
-export const appleProvider = new OAuthProvider('apple.com');
-appleProvider.addScope('email');
-appleProvider.addScope('name');
 
 export enum OperationType {
   CREATE = 'create',

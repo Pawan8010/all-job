@@ -27,9 +27,7 @@ interface AccountPageProps {
 
 const PROVIDER_LABELS: Record<string, string> = {
   'google.com': 'Google',
-  'apple.com': 'Apple',
   password: 'Email & password',
-  phone: 'Phone OTP',
 };
 
 function getInitials(name: string | null | undefined, fallback: string | null | undefined): string {
@@ -164,12 +162,12 @@ export function AccountPage({
                   {mode === 'signup' ? 'Create your free account' : 'Welcome back'}
                 </h2>
                 <p className="text-[13.5px] text-ink-muted mt-1 mb-5">
-                  Choose Google, Apple, Email, or Phone OTP.
+                  Use your Google account or your email.
                 </p>
 
                 <AuthFormPanel
                   initialMode={mode}
-                  recaptchaContainerId="amchi-page-phone-recaptcha"
+                  idPrefix="auth-page"
                   onModeChange={setMode}
                   onSuccess={() => onNavigate('/account')}
                 />
@@ -186,9 +184,7 @@ export function AccountPage({
     .map((p) => PROVIDER_LABELS[p.providerId] || p.providerId)
     .filter(Boolean);
   const hasPasswordProvider = user.providerData.some((p) => p.providerId === 'password');
-  const isPhoneOnly =
-    user.providerData.length > 0 && user.providerData.every((p) => p.providerId === 'phone');
-  const needsEmailVerification = Boolean(user.email && !user.emailVerified && !isPhoneOnly);
+  const needsEmailVerification = !user.emailVerified;
 
   const handleSaveName = async (e: FormEvent) => {
     e.preventDefault();
@@ -213,7 +209,7 @@ export function AccountPage({
             />
           ) : (
             <span className="w-14 h-14 rounded-full bg-accent text-on-accent text-[18px] font-bold inline-flex items-center justify-center shrink-0">
-              {getInitials(user.displayName, user.email || user.phoneNumber)}
+              {getInitials(user.displayName, user.email)}
             </span>
           )}
           <div className="min-w-0">
@@ -221,7 +217,7 @@ export function AccountPage({
               {user.displayName || 'AmchiPDF User'}
             </h1>
             <p className="text-[14px] text-ink-muted truncate">
-              {user.email || user.phoneNumber || 'Signed in'}
+              {user.email || 'Signed in'}
             </p>
             <p className="text-[12.5px] text-ink-subtle mt-1">
               {providerNames.join(' · ') || 'Firebase account'}

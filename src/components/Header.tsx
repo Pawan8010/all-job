@@ -790,11 +790,11 @@ export function Header({ currentPath, darkMode, onToggleDark, onNavigate }: Head
                   />
                 ) : (
                   <span className="w-7 h-7 rounded-full bg-accent text-on-accent text-[11px] font-bold inline-flex items-center justify-center">
-                    {getInitials(user.displayName, user.email || user.phoneNumber)}
+                    {getInitials(user.displayName, user.email)}
                   </span>
                 )}
                 <span className="text-[13px] font-semibold text-ink max-w-[110px] truncate hidden md:inline">
-                  {(user.displayName || user.email || user.phoneNumber || 'Account').split(' ')[0]}
+                  {(user.displayName || user.email || 'Account').split(' ')[0]}
                 </span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 text-ink-muted transition-transform duration-[var(--motion-duration-fast)] ${
@@ -827,7 +827,7 @@ export function Header({ currentPath, darkMode, onToggleDark, onNavigate }: Head
                         {user.displayName || 'AmchiPDF User'}
                       </p>
                       <p className="text-[12px] text-ink-subtle truncate">
-                        {user.email || user.phoneNumber || 'Signed in'}
+                        {user.email || 'Signed in'}
                       </p>
                       {user.email && !user.emailVerified && (
                         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -1076,12 +1076,12 @@ export function Header({ currentPath, darkMode, onToggleDark, onNavigate }: Head
                       />
                     ) : (
                       <span className="w-8 h-8 rounded-full bg-accent text-on-accent text-xs font-bold inline-flex items-center justify-center shrink-0">
-                        {getInitials(user.displayName, user.email || user.phoneNumber)}
+                        {getInitials(user.displayName, user.email)}
                       </span>
                     )}
                     <div className="min-w-0">
                       <p className="text-[13px] font-bold text-ink truncate">
-                        {user.displayName || user.email || user.phoneNumber || 'Account'}
+                        {user.displayName || user.email || 'Account'}
                       </p>
                       <p className="text-[11.5px] text-ink-subtle truncate">
                         {favorites.length} favorite{favorites.length === 1 ? '' : 's'}

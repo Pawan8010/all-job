@@ -80,7 +80,6 @@ import { suggestRoutesForPath } from '../src/components/ErrorPage.tsx';
 import {
   evaluatePasswordStrength,
   mergeRecentToolLists,
-  normalizePhoneE164,
 } from '../src/components/FirebaseAuthContext.tsx';
 import {
   AI_DIRECTORY_TOOLS,
@@ -1044,15 +1043,6 @@ describe('AmchiPDF full-platform routing, links & 404 error page integrity', () 
     } finally {
       await new Promise<void>((resolve) => srv.close(() => resolve()));
     }
-  });
-
-  it('normalizes phone inputs cleanly into E.164 format without duplicating country codes', () => {
-    expect(normalizePhoneE164('+91', '8010927311')).toBe('+918010927311');
-    expect(normalizePhoneE164('+91', '080109 27311')).toBe('+918010927311');
-    expect(normalizePhoneE164('+91', '+91 80109-27311')).toBe('+918010927311');
-    expect(normalizePhoneE164('+91', '918010927311')).toBe('+918010927311');
-    expect(normalizePhoneE164('+1', '(415) 555-0199')).toBe('+14155550199');
-    expect(normalizePhoneE164('+91', '   ')).toBe('');
   });
 
   it('scores password strength accurately and registers account/auth routes cleanly', () => {

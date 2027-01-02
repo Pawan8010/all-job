@@ -71,7 +71,7 @@ export function AuthModal() {
 
           <AuthFormPanel
             initialMode={authModalTab}
-            recaptchaContainerId="amchi-modal-phone-recaptcha"
+            idPrefix="auth-modal"
             onModeChange={setMode}
           />
         </div>

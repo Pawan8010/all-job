@@ -58,7 +58,7 @@ const TRENDING_IDS = [
 const HOME_FAQS = [
   {
     q: 'Is AmchiPDF really free worldwide with no paywalls?',
-    a: 'Yes. Every tool is free across every country with no subscriptions, paid downloads, or watermarks. Optional sign-in via Google, Apple, Email, or Phone OTP syncs your favorites, recent tools, and theme preference.',
+    a: 'Yes. Every tool is free across every country with no subscriptions, paid downloads, or watermarks. Optional sign-in via Google or email syncs your favorites, recent tools, and theme preference.',
   },
   {
     q: 'Do my files get uploaded to a server or stored in my account?',
@@ -664,7 +664,7 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
                   Your documents stay yours — fast, private, and free forever
                 </h2>
                 <p className="text-[15px] text-[var(--footer-muted)] mt-3 leading-relaxed max-w-2xl">
-                  {localToolCount} of {visibleTools.length} AmchiPDF tools ({localToolPct}%) run completely inside your browser memory. Signing in with Google, Apple, Email, or Phone OTP is optional and only syncs your favorites, recent tool shortcuts, and theme preference.
+                  {localToolCount} of {visibleTools.length} AmchiPDF tools ({localToolPct}%) run completely inside your browser memory. Signing in with Google or email is optional and only syncs your favorites, recent tool shortcuts, and theme preference.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   {!user && (
