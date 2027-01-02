@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { NO_ADS, isValidAdSenseClientId, type AdsConfig } from '../src/config/adsConfig.ts';
+import { AD_UNITS, NO_ADS, isValidAdSenseClientId, mapAdUnits, type AdsConfig } from '../src/config/adsConfig.ts';
 
 export interface RevenueEntry {
   id: string;
@@ -83,11 +83,11 @@ export function resolveAds(saved: Partial<AdsConfig>): AdsConfig {
     enabled: flag(adSetting('ENABLED'), saved.enabled),
     // AdSense shows the ID as pub-..., its code uses ca-pub-...
     clientId: text(adSetting('CLIENT_ID'), saved.clientId).replace(/^pub-/, 'ca-pub-'),
-    slotHome: text(adSetting('HOME_SLOT', 'SLOT_HOME'), saved.slotHome),
-    slotTool: text(adSetting('TOOL_SLOT', 'SLOT_TOOL'), saved.slotTool),
-    slotGuide: text(adSetting('ARTICLE_SLOT', 'SLOT_GUIDE'), saved.slotGuide),
-    slotSidebar: text(adSetting('SIDEBAR_SLOT', 'SLOT_SIDEBAR'), saved.slotSidebar),
     autoAdsEnabled: flag(adSetting('AUTO_ADS'), saved.autoAdsEnabled),
+    ...mapAdUnits((key) => {
+      const unit: { id: string; env: string; olderEnv?: string } = AD_UNITS[key];
+      return text(adSetting(unit.env, unit.olderEnv), saved[key]) || unit.id;
+    }),
   };
 }
 

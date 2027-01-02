@@ -55,7 +55,7 @@ import {
 } from './server/security.ts';
 import { createAiRouter } from './server/aiRoutes.ts';
 import { renderPage } from './server/pageHtml.ts';
-import { isAdHost, isParentHost, isValidAdSenseClientId, pageLoadsAds } from './src/config/adsConfig.ts';
+import { isAdHost, isParentHost, isValidAdSenseClientId, mapAdUnits, pageLoadsAds } from './src/config/adsConfig.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const MAX_UPLOAD_HARD_CAP = 100 * 1024 * 1024;
@@ -123,11 +123,8 @@ const adminConfigPatchSchema = z.object({
     .object({
       enabled: z.boolean().optional(),
       clientId: z.string().max(64).optional(),
-      slotHome: z.string().max(40).optional(),
-      slotTool: z.string().max(40).optional(),
-      slotGuide: z.string().max(40).optional(),
-      slotSidebar: z.string().max(40).optional(),
       autoAdsEnabled: z.boolean().optional(),
+      ...mapAdUnits(() => z.string().max(40).optional()),
     })
     .optional(),
   limits: z

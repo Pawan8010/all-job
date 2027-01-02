@@ -570,6 +570,8 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
           </section>
         )}
 
+        {meta && filteredTools.length > 0 && <AdSlot placement="category-help" pathname={meta.slug} />}
+
         {/* International landing sections strictly on homepage */}
         {!pageProduct && (
           <>

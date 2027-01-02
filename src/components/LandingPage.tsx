@@ -736,7 +736,7 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
       </section>
 
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <AdSlot placement="home" pathname="/" />
+        <AdSlot placement="home-top" pathname="/" />
       </div>
 
       {/* Main Signature iLovePDF Flat Tool Grid — Immediately Above the Fold */}
@@ -833,6 +833,13 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
         )}
 
       </main>
+
+      {/* A search can leave only a few tools, which would put the two ads close together. */}
+      {!isFiltering && (
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+          <AdSlot placement="home-bottom" pathname="/" />
+        </div>
+      )}
 
       {/* AI Document Studio Try-It Bar & Dual Alternating Wave AI Logo Marquee */}
       <RevealBlock>

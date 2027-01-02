@@ -25,6 +25,7 @@ import {
 } from '../lib/api';
 import { AdPlacementPreview } from './AdPlacementPreview';
 import { AmchiLogo } from './AmchiLogo';
+import { AD_UNITS, AD_UNIT_KEYS, mapAdUnits, type AdsConfig } from '../config/adsConfig';
 
 type AdminTab =
   | 'overview'
@@ -47,15 +48,7 @@ interface AdminOverviewData {
     branding: { siteName: string; domain: string; tagline: string; supportEmail: string };
     tools: Record<string, boolean>;
     guides: Record<string, boolean>;
-    ads: {
-      enabled: boolean;
-      clientId: string;
-      slotHome: string;
-      slotTool: string;
-      slotGuide: string;
-      slotSidebar: string;
-      autoAdsEnabled: boolean;
-    };
+    ads: AdsConfig;
     limits: { maxUploadMb: number; jobTtlMinutes: number; rateLimitPerMin: number; maxConcurrentJobs: number };
   };
   analytics: {
@@ -482,10 +475,7 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
                       ads: {
                         ...data.config.ads,
                         clientId: String(fd.get('clientId') || '').trim(),
-                        slotHome: String(fd.get('slotHome') || '').trim(),
-                        slotTool: String(fd.get('slotTool') || '').trim(),
-                        slotGuide: String(fd.get('slotGuide') || '').trim(),
-                        slotSidebar: String(fd.get('slotSidebar') || '').trim(),
+                        ...mapAdUnits((key) => String(fd.get(key) || '').trim()),
                         autoAdsEnabled: fd.get('autoAds') === 'on',
                       },
                     },
@@ -497,22 +487,13 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
                   <span className="block text-ink-muted mb-1">Publisher ID (ca-pub-XXXXXXXXXXXXXXXX)</span>
                   <input name="clientId" defaultValue={data.config.ads.clientId} placeholder="ca-pub-..." className="w-full min-h-[38px] px-3 rounded-lg border border-line bg-canvas text-ink font-mono text-xs" />
                 </label>
-                <label className="text-xs">
-                  <span className="block text-ink-muted mb-1">Home Slot ID</span>
-                  <input name="slotHome" defaultValue={data.config.ads.slotHome} className="w-full min-h-[38px] px-3 rounded-lg border border-line bg-canvas text-ink font-mono text-xs" />
-                </label>
-                <label className="text-xs">
-                  <span className="block text-ink-muted mb-1">Tool Page Slot ID</span>
-                  <input name="slotTool" defaultValue={data.config.ads.slotTool} className="w-full min-h-[38px] px-3 rounded-lg border border-line bg-canvas text-ink font-mono text-xs" />
-                </label>
-                <label className="text-xs">
-                  <span className="block text-ink-muted mb-1">Guide Slot ID</span>
-                  <input name="slotGuide" defaultValue={data.config.ads.slotGuide} className="w-full min-h-[38px] px-3 rounded-lg border border-line bg-canvas text-ink font-mono text-xs" />
-                </label>
-                <label className="text-xs">
-                  <span className="block text-ink-muted mb-1">Sidebar Slot ID</span>
-                  <input name="slotSidebar" defaultValue={data.config.ads.slotSidebar} className="w-full min-h-[38px] px-3 rounded-lg border border-line bg-canvas text-ink font-mono text-xs" />
-                </label>
+                {AD_UNIT_KEYS.map((key) => (
+                  <label key={key} className="text-xs">
+                    <span className="block text-ink-muted mb-1">{AD_UNITS[key].label} ad unit</span>
+                    <input name={key} defaultValue={data.config.ads[key]} className="w-full min-h-[38px] px-3 rounded-lg border border-line bg-canvas text-ink font-mono text-xs" />
+                  </label>
+                ))}
+                <p className="text-xs text-ink-muted sm:col-span-2">Type &quot;off&quot; to show no ad in a place. Empty uses the built-in number.</p>
                 <label className="text-xs sm:col-span-2 inline-flex items-center gap-2">
                   <input type="checkbox" name="autoAds" defaultChecked={data.config.ads.autoAdsEnabled} />
                   Auto ads are on in AdSense (tool pages then load no ads, to keep them away from upload and download buttons)

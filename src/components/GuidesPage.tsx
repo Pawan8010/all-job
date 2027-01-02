@@ -67,6 +67,8 @@ export function GuidesPage({ currentPath, onNavigate }: GuidesPageProps) {
               </div>
             </div>
 
+            <AdSlot placement="guide-footer" pathname={currentPath} />
+
             <div className="mt-8">
               <h2 className="font-display text-lg font-semibold text-ink mb-3">Related AmchiTools</h2>
               <div className="flex flex-wrap gap-2">
@@ -91,8 +93,6 @@ export function GuidesPage({ currentPath, onNavigate }: GuidesPageProps) {
               <ArrowLeft className="w-4 h-4" /> Back to all guides
             </SiteLink>
           </article>
-
-          <AdSlot placement="sidebar" pathname={currentPath} />
         </div>
       </div>
     );

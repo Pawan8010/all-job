@@ -6,11 +6,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveAds } from '../server/configStore.ts';
 import { renderPage } from '../server/pageHtml.ts';
 import { AdProvider } from '../src/components/AdProvider.tsx';
-import { AdSlot } from '../src/components/AdSlot.tsx';
-import { NO_ADS, getAdSlotId, isAdHost, isParentHost, needsPageLoad, pageLoadsAds, type AdsConfig } from '../src/config/adsConfig.ts';
+import { AdSlot, requestAd } from '../src/components/AdSlot.tsx';
+import { AD_UNITS, AD_UNIT_KEYS, NO_ADS, getAdSlotId, getAdUnitKey, isAdHost, isParentHost, mapAdUnits, needsPageLoad, pageLoadsAds, type AdPlacement, type AdsConfig } from '../src/config/adsConfig.ts';
+import { TOOL_CATALOG } from '../src/data/catalog.ts';
+import { GUIDES } from '../src/data/guides.ts';
 
 const ID = 'ca-pub-0000000000000000';
-const ads: AdsConfig = { ...NO_ADS, enabled: true, clientId: ID, slotHome: '1111111111' };
+const defaults = mapAdUnits((key) => AD_UNITS[key].id as string);
+const ads: AdsConfig = { ...NO_ADS, ...defaults, enabled: true, clientId: ID };
 const template = fs.readFileSync('index.html', 'utf8');
 const page = (path: string, config: AdsConfig) =>
   renderPage(template, path, {
@@ -33,7 +36,7 @@ describe('AdSense settings', () => {
 
   it('is off by default, and a publisher ID alone does not switch ads on', () => {
     clear();
-    expect(resolveAds({})).toEqual(NO_ADS);
+    expect(resolveAds({})).toEqual({ ...NO_ADS, ...defaults });
     vi.stubEnv('VITE_ADSENSE_CLIENT_ID', ID);
     expect(resolveAds({})).toMatchObject({ enabled: false, clientId: ID });
   });
@@ -46,10 +49,18 @@ describe('AdSense settings', () => {
     vi.stubEnv('VITE_ADSENSE_ARTICLE_SLOT', '2222222222');
     vi.stubEnv('ADSENSE_SLOT_TOOL', '3333333333');
     expect(resolveAds({ enabled: false, slotHome: '9999999999', slotSidebar: '4444444444' })).toEqual({
-      enabled: true, clientId: ID, slotHome: '1111111111', slotGuide: '2222222222', slotTool: '3333333333', slotSidebar: '4444444444', autoAdsEnabled: false,
+      ...defaults, enabled: true, clientId: ID, slotHome: '1111111111', slotGuide: '2222222222', slotTool: '3333333333', slotSidebar: '4444444444', autoAdsEnabled: false,
     });
     vi.stubEnv('VITE_ADSENSE_ENABLED', 'false');
     expect(resolveAds({ enabled: true }).enabled).toBe(false);
+  });
+
+  it('lets every ad unit be changed or switched off from the environment', () => {
+    clear();
+    AD_UNIT_KEYS.forEach((key, i) => vi.stubEnv(`VITE_ADSENSE_${AD_UNITS[key].env}`, String(7000000000 + i)));
+    expect(resolveAds({})).toMatchObject(Object.fromEntries(AD_UNIT_KEYS.map((key, i) => [key, String(7000000000 + i)])));
+    vi.stubEnv('VITE_ADSENSE_HOME_TOP_SLOT', 'off');
+    expect(getAdSlotId({ ...ads, ...resolveAds({}) }, 'home-top', '/', 1200)).toBe('');
   });
 
   it('never writes environment values to the saved settings', async () => {
@@ -135,18 +146,91 @@ describe('main domain', () => {
 });
 
 describe('ad units', () => {
-  const unit = (config: AdsConfig, scriptOnPage: boolean) => {
-    vi.stubGlobal('document', { getElementById: () => (scriptOnPage ? {} : null) });
-    return renderToStaticMarkup(createElement(AdProvider, { config, children: createElement(AdSlot, { placement: 'home', pathname: '/' }) }));
+  const PHONE = 390;
+  const LAPTOP = 1280;
+  const DESKTOP = 1920;
+  const PLACES: AdPlacement[] = ['home-top', 'home-bottom', 'tool', 'tool-bottom', 'tool-sidebar', 'guide', 'guide-footer'];
+  const unit = (config: AdsConfig, { placement = 'home-top' as AdPlacement, pathname = '/', width = LAPTOP, script = true } = {}) => {
+    vi.stubGlobal('document', { getElementById: () => (script ? {} : null) });
+    vi.stubGlobal('window', { innerWidth: width });
+    return renderToStaticMarkup(createElement(AdProvider, { config, children: createElement(AdSlot, { placement, pathname }) }));
   };
 
-  it('shows a labelled unit only with the script, a slot and ads switched on', () => {
-    expect(unit(ads, true)).toContain('data-ad-slot="1111111111"');
-    expect(unit(ads, true)).toContain('>Advertisements<');
-    expect(unit(ads, false)).toBe('');
-    expect(unit({ ...ads, slotHome: '' }, true)).toBe('');
-    expect(unit({ ...ads, enabled: false }, true)).toBe('');
-    expect(getAdSlotId({ ...ads, slotHome: 'XXXXXXXXXX' }, 'home')).toBe('');
+  it('has the 16 numbers from the AdSense account', () => {
+    expect(Object.fromEntries(AD_UNIT_KEYS.map((key) => [AD_UNITS[key].label, AD_UNITS[key].id]))).toEqual({
+      Home: '1696224309', 'Home Top': '8108967294', 'Home Bottom': '6859610592', Article: '9422048966', Tool: '1379219052',
+      'Tool Sidebar': '3076278255', 'Tool Bottom': '2314549289', 'Guide Footer': '4106143107', 'Image Tools': '8137033245',
+      'OCR Tools': '7375304277', 'Related Tools': '4233447259', 'Word Guides': '2242397098', 'Excel Guides': '8616233758',
+      'Calculator Guides': '4749140930', 'PDF Guides': '9191570946', 'Conversion Guides': '3391138872',
+    });
+    expect(new Set(AD_UNIT_KEYS.map((key) => AD_UNITS[key].env)).size).toBe(16);
+  });
+
+  it('shows a labelled unit only with the script, a valid number and ads switched on', () => {
+    expect(unit(ads)).toContain('data-ad-slot="8108967294"');
+    expect(unit(ads)).toContain('>Advertisements<');
+    expect(unit(ads, { script: false })).toBe('');
+    expect(unit({ ...ads, enabled: false })).toBe('');
+    for (const slotHomeTop of ['', 'off', 'XXXXXXXXXX', '123', '"><script>']) expect(unit({ ...ads, slotHomeTop }), slotHomeTop).toBe('');
+  });
+
+  it('matches home, category and tool pages to their units', () => {
+    const cases: Array<[AdPlacement, string, string | null]> = [
+      ['home-top', '/', 'slotHomeTop'], ['home-bottom', '/', 'slotHomeBottom'], ['home-top', '/tools', null],
+      ['category', '/tools', 'slotHome'], ['category', '/pdf-tools', 'slotHome'], ['category-help', '/pdf-tools', 'slotRelatedTools'], ['category-help', '/tools', null],
+      ['tool', '/merge-pdf', 'slotTool'], ['tool', '/image-compressor', 'slotImageTools'], ['tool', '/ocr-pdf', 'slotOcrTools'],
+      ['tool-sidebar', '/merge-pdf', 'slotSidebar'], ['tool', '/nope', null],
+    ];
+    for (const [placement, path, key] of cases) expect(getAdUnitKey(placement, path), `${placement} ${path}`).toBe(key);
+  });
+
+  it('matches each guide to the unit for its subject', () => {
+    const key = (slug: string) => getAdUnitKey('guide', `/guides/${slug}`);
+    expect(key('how-to-merge-pdf')).toBe('slotPdfGuides');
+    expect(key('how-to-convert-pdf-to-word')).toBe('slotWordGuides');
+    expect(key('how-to-calculate-gst')).toBe('slotCalculatorGuides');
+    expect(key('how-to-convert-heic-to-jpg')).toBe('slotConversionGuides');
+    expect(key('how-to-protect-pdf')).toBe('slotGuide');
+    expect(getAdUnitKey('guide-footer', '/guides/how-to-calculate-gst')).toBe('slotGuideFooter');
+    expect(getAdUnitKey('guide-footer', '/guides/how-to-sign-pdf')).toBeNull();
+  });
+
+  it('never shows more than two units, or the same one twice, on any page', () => {
+    for (const path of ['/', ...GUIDES.map((g) => g.slug), ...TOOL_CATALOG.map((t) => t.slug)]) {
+      for (const width of [PHONE, LAPTOP, DESKTOP]) {
+        const shown = PLACES.map((place) => getAdSlotId(ads, place, path, width)).filter(Boolean);
+        expect(shown.length, `${path} at ${width}`).toBeLessThanOrEqual(2);
+        expect(new Set(shown).size).toBe(shown.length);
+      }
+    }
+  });
+
+  it('keeps the sidebar off phones and laptops, where the unit below the questions shows instead', () => {
+    const tool = TOOL_CATALOG.find((t) => getAdUnitKey('tool-bottom', t.slug) && pageLoadsAds(ads, t.slug))!.slug;
+    for (const width of [PHONE, LAPTOP]) {
+      expect(unit(ads, { placement: 'tool-sidebar', pathname: tool, width })).toBe('');
+      expect(unit(ads, { placement: 'tool-bottom', pathname: tool, width })).toContain('2314549289');
+    }
+    expect(unit(ads, { placement: 'tool-sidebar', pathname: tool, width: DESKTOP })).toContain('3076278255');
+    expect(unit(ads, { placement: 'tool-bottom', pathname: tool, width: DESKTOP })).toBe('');
+    expect(unit({ ...ads, slotSidebar: 'off' }, { placement: 'tool-bottom', pathname: tool, width: DESKTOP })).toContain('2314549289');
+  });
+
+  it('shows nothing on editors and password tools', () => {
+    for (const pathname of ['/edit-pdf', '/sign-pdf', '/word-editor', '/redact-pdf', '/protect-pdf', '/unlock-pdf', '/password-generator', '/gif-memes']) {
+      for (const placement of ['tool', 'tool-bottom', 'tool-sidebar'] as const) expect(unit(ads, { placement, pathname, width: DESKTOP }), pathname).toBe('');
+    }
+  });
+
+  it('asks Google to fill each unit once', () => {
+    const queue: unknown[] = [];
+    vi.stubGlobal('window', { adsbygoogle: queue });
+    const first = { dataset: {} } as HTMLElement;
+    requestAd(first);
+    requestAd(first);
+    expect(queue).toHaveLength(1);
+    requestAd({ dataset: {} } as HTMLElement);
+    expect(queue).toHaveLength(2);
   });
 });
 

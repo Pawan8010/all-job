@@ -2,7 +2,7 @@ export interface GuideArticle {
   slug: string;
   title: string;
   summary: string;
-  category: 'PDF' | 'Word' | 'Images' | 'Security' | 'OCR' | 'Money';
+  category: 'PDF' | 'Word' | 'Excel' | 'Images' | 'Security' | 'OCR' | 'Money';
   readTime: string;
   relatedToolSlugs: string[];
   intro: string;

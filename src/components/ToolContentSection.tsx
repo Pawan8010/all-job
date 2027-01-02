@@ -12,9 +12,10 @@ export function ToolContentSection({ tool }: ToolContentSectionProps) {
   const faqs = getToolFaqs(tool);
 
   return (
+    <div className="flex justify-center">
     <section
       aria-label={`About ${tool.title}`}
-      className="max-w-[1040px] mx-auto px-4 sm:px-6 pb-12 pt-4 space-y-10"
+      className="w-full max-w-[1040px] px-4 sm:px-6 pb-12 pt-4 space-y-10"
     >
       <div className="border-t border-line pt-8">
         <h2 className="font-display text-xl sm:text-2xl font-bold text-ink tracking-[-0.02em]">
@@ -62,6 +63,11 @@ export function ToolContentSection({ tool }: ToolContentSectionProps) {
           ))}
         </dl>
       </div>
+
+      <AdSlot placement="tool-bottom" pathname={tool.slug} />
     </section>
+    {/* Beside the help text only, never beside the tool and its buttons. */}
+    <AdSlot placement="tool-sidebar" pathname={tool.slug} />
+    </div>
   );
 }
