@@ -21,6 +21,7 @@ import {
   flushConfigNowSync,
   getConfig,
   getPublicConfig,
+  updateAds,
   recordAnalyticsEvent,
   saveConfig,
 } from './server/configStore.ts';
@@ -54,6 +55,7 @@ import {
 } from './server/security.ts';
 import { createAiRouter } from './server/aiRoutes.ts';
 import { renderPage } from './server/pageHtml.ts';
+import { isAdHost, isParentHost, isValidAdSenseClientId, pageLoadsAds } from './src/config/adsConfig.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const MAX_UPLOAD_HARD_CAP = 100 * 1024 * 1024;
@@ -345,18 +347,13 @@ export function createApp() {
   // Server-side AI Document Tools (Gemini Interactions API)
   app.use('/api/ai', createAiRouter());
 
-  // Dynamic ads.txt reflecting real configured publisher ID only
+  // Built from the configured publisher ID. Works before ads are switched on, so AdSense can verify it.
   app.get('/ads.txt', (_req, res) => {
     const cfg = getConfig();
     const rawId = cfg.ads.clientId.trim();
-    if (!/^ca-pub-\d{10,20}$/.test(rawId)) {
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      return res
-        .status(404)
-        .send('# AmchiPDF ads.txt is not configured. Set ADSENSE_ENABLED=true and ADSENSE_CLIENT_ID=ca-pub-...\n');
-    }
-    const pubNum = rawId.replace(/^ca-/, '');
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    if (!isValidAdSenseClientId(rawId)) return res.status(404).send('# No AdSense publisher ID is configured.\n');
+    const pubNum = rawId.replace(/^ca-/, '');
     return res.status(200).send(`google.com, ${pubNum}, DIRECT, f08c47fec0942fa0\n`);
   });
 
@@ -931,7 +928,7 @@ export function createApp() {
     if (parsed.data.branding) cfg.branding = { ...cfg.branding, ...parsed.data.branding };
     if (parsed.data.tools) cfg.tools = { ...cfg.tools, ...parsed.data.tools };
     if (parsed.data.guides) cfg.guides = { ...cfg.guides, ...parsed.data.guides };
-    if (parsed.data.ads) cfg.ads = { ...cfg.ads, ...parsed.data.ads };
+    if (parsed.data.ads) updateAds(cfg, parsed.data.ads);
     if (parsed.data.limits) cfg.limits = { ...cfg.limits, ...parsed.data.limits };
     saveConfig(cfg);
     appendAuditLog('config_updated', `Updated keys: ${Object.keys(parsed.data).join(', ')}`);
@@ -1047,12 +1044,22 @@ async function startServer() {
           ACCOUNT_SPA_PATHS.has(cleanPath) ||
           cleanPath === '/diagnostics';
         const isPublic = SITEMAP_PATH_SET.has(cleanPath);
-        const origin = resolvePublicOrigin(getConfig().branding.domain || '');
+        const domain = getConfig().branding.domain;
+        const origin = resolvePublicOrigin(domain || '');
+        const onParentHost = isParentHost(req.hostname, domain);
+        // Temporary, so the main domain can get its own website later.
+        if (onParentHost && cleanPath !== '/') return res.redirect(302, origin + req.originalUrl);
         const html = renderPage(fs.readFileSync(indexPath, 'utf8'), cleanPath, {
           origin,
           known: isKnown,
           indexable: isPublic,
           verification: process.env.GOOGLE_SITE_VERIFICATION,
+          ads: {
+            clientId: getConfig().ads.clientId,
+            loadScript:
+              (onParentHost || isAdHost(req.hostname, domain)) &&
+              pageLoadsAds(getConfig().ads, cleanPath, getConfig().tools),
+          },
         });
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Cache-Control', 'no-cache');

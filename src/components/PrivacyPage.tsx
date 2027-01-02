@@ -1,4 +1,6 @@
+import { NonPersonalizedAdsChoice } from './AdPrivacyControls';
 import { SiteLink } from './SiteLink';
+
 interface PrivacyPageProps {
   onNavigate?: (path: string) => void;
 }
@@ -6,7 +8,7 @@ interface PrivacyPageProps {
 export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
   return (
     <article className="max-w-[780px] mx-auto px-4 sm:px-6 py-10 sm:py-14">
-      <p className="text-[13px] text-ink-muted">AmchiPDF · Security & Privacy Policy · Updated December 2026</p>
+      <p className="text-[13px] text-ink-muted">AmchiPDF · Security & Privacy Policy · Updated January 2027</p>
       <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink mt-1">
         How AmchiPDF protects your documents
       </h1>
@@ -56,52 +58,53 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
             5. Privacy-safe analytics & local storage
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
-            AmchiPDF records only aggregate tool, visitor, and page counters (no IP logs, filenames, or document text). AmchiWord autosave stores your active draft strictly inside your own browser&apos;s <code className="font-mono text-[13px]">localStorage</code> with a one-click clear button. Optional account sign-in uses Firebase Authentication solely to sync your favorites, recent tools, and theme preference.
+            AmchiPDF records only aggregate tool, visitor, and page counters (no filenames or document text). AmchiWord autosave stores your active draft strictly inside your own browser&apos;s <code className="font-mono text-[13px]">localStorage</code> with a one-click clear button. Optional account sign-in uses Firebase Authentication solely to sync your favorites, recent tools, and theme preference.
           </p>
         </section>
 
         <section className="py-6">
           <h2 className="font-display text-xl font-semibold text-ink">
-            GIF search
-          </h2>
-          <p className="text-[15px] text-ink-muted mt-2 leading-relaxed">
-            When GIF search is switched on and you search on the GIFs and Memes page, your search words and IP address go to GIPHY, which also serves the GIFs. Nothing is sent until you press Search. Making memes and GIFs from your own files does not use GIPHY.
-          </p>
-        </section>
-
-        <section className="py-6">
-          <h2 className="font-display text-xl font-semibold text-ink">
-            6. Advertising, Google AdSense & third-party cookies
+            6. Other companies that handle data
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
-            To keep AmchiPDF free, we may display ads served by Google AdSense and third-party advertising vendors. Third-party vendors, including Google, use cookies (such as the DoubleClick cookie) to serve ads based on a user&apos;s prior visits to this website or other websites. Google&apos;s use of advertising cookies enables it and its partners to serve ads based on your visit to AmchiPDF and other sites on the internet.
+            Render hosts this website, so every page you open and every file you send for a server conversion passes through its servers, and it can see your IP address. Our server also keeps your IP address in memory for a short time to limit repeated requests.
           </p>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-3">
-            You can opt out of personalized advertising at any time by visiting{' '}
-            <a
-              href="https://www.google.com/settings/ads"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-ink underline underline-offset-4"
-            >
-              Google Ads Settings
-            </a>{' '}
-            or opting out of participating third-party vendors via{' '}
-            <a
-              href="https://www.aboutads.info/choices/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-ink underline underline-offset-4"
-            >
-              aboutads.info/choices
-            </a>
-            . Where applicable, you can also adjust consent preferences directly via our cookie consent banner. Ad containers are strictly excluded from document editors, upload dropzones, admin consoles, diagnostics, and all legal or contact pages.
+            The AI tools send the text and questions you submit, including text taken from a document, to Google&apos;s Gemini service to create the answer. Do not use them for anything confidential.
+          </p>
+          <p className="text-[15px] leading-[1.65] text-ink-muted mt-3">
+            If you sign in, Google Firebase handles your account and saved favourites. If you connect Google Drive, your browser talks to Google directly with the access you approve.
+          </p>
+          <p className="text-[15px] leading-[1.65] text-ink-muted mt-3">
+            The page fonts come from Google Fonts, which receives your IP address. When GIF search is switched on and you search on the GIFs and Memes page, your search words and IP address go to GIPHY, which also serves the GIFs. Nothing is sent to GIPHY until you press Search.
           </p>
         </section>
 
         <section className="py-6">
           <h2 className="font-display text-xl font-semibold text-ink">
-            7. Contact & your privacy rights
+            7. Advertising and cookies
+          </h2>
+          <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
+            This website may show ads from Google AdSense. When ads are on, third-party vendors, including Google, use cookies to serve ads based on your prior visits to this website or other websites. Google&apos;s use of advertising cookies enables it and its partners to serve ads to you based on your visit to this site and other sites on the Internet. Google and its partners may also use your IP address and device information to deliver, limit and measure ads and to prevent fraud.
+          </p>
+          <p className="text-[15px] leading-[1.65] text-ink-muted mt-3">
+            You can turn off personalized advertising in{' '}
+            <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4">Google Ads Settings</a>. You can also opt out of some other vendors&apos; use of cookies for personalized advertising at{' '}
+            <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4">aboutads.info</a>. Read{' '}
+            <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" className="text-ink underline underline-offset-4">how Google uses information from sites that use its services</a>.
+          </p>
+          <p className="text-[15px] leading-[1.65] text-ink-muted mt-3">
+            In the European Economic Area, the UK and Switzerland, a Google consent message asks for your choice before personalized ads are used. You can change that choice later with &ldquo;Privacy and cookie settings&rdquo; at the bottom of pages that show ads.
+          </p>
+          <p className="text-[15px] leading-[1.65] text-ink-muted mt-3">
+            Our ad spaces never receive the files you open or the text in them. Ads are not loaded on the editors, password tools, sign-in, contact or policy pages.
+          </p>
+          <NonPersonalizedAdsChoice />
+        </section>
+
+        <section className="py-6">
+          <h2 className="font-display text-xl font-semibold text-ink">
+            8. Contact & your privacy rights
           </h2>
           <p className="text-[15px] leading-[1.65] text-ink-muted mt-2">
             If you have questions about this policy, wish to request deletion of optional account data, or need support, contact {`Pawan Rajput`} (Jalgaon, Maharashtra, India) by emailing{' '}

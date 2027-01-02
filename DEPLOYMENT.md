@@ -34,8 +34,7 @@ Configure these in `.env` (or your hosting provider's secrets/environment settin
 - `MAX_UPLOAD_MB` (default: `25`) — Maximum upload size per server conversion request.
 - `JOB_TTL_MINUTES` (default: `15`) — Automatic expiration time for temporary conversion outputs.
 - `AMCHIPDF_ALLOWED_ORIGINS` (optional) — Comma-separated CORS allowlist (same-origin by default; wildcard `*` is never used).
-- `VITE_ADSENSE_CLIENT_ID` (optional) — Google AdSense publisher ID. Leave blank to disable ad slots cleanly.
-- `VITE_ADSENSE_FOOTER_SLOT` (optional) — Horizontal ad unit slot ID rendered **only** in isolated footers on the Overview and Privacy routes (never on upload, editing, conversion, or download screens).
+- `VITE_ADSENSE_...` (optional): Google AdSense. See [ADSENSE.md](ADSENSE.md).
 
 ## Running Checks
 

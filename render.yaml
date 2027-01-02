@@ -11,6 +11,8 @@ services:
     healthCheckPath: /api/health
     domains:
       - amchipdf.novesta.online
+      # The main domain, which AdSense verifies. See ADSENSE.md section 4.
+      - novesta.online
     envVars:
       - key: NODE_ENV
         value: production
@@ -35,4 +37,19 @@ services:
       - key: GIPHY_API_KEY
         sync: false
       - key: GOOGLE_SITE_VERIFICATION
+        sync: false
+      # Google AdSense, see ADSENSE.md. Enter the values in the dashboard. Ads stay off without them.
+      - key: VITE_ADSENSE_ENABLED
+        sync: false
+      - key: VITE_ADSENSE_CLIENT_ID
+        sync: false
+      - key: VITE_ADSENSE_HOME_SLOT
+        sync: false
+      - key: VITE_ADSENSE_ARTICLE_SLOT
+        sync: false
+      - key: VITE_ADSENSE_TOOL_SLOT
+        sync: false
+      - key: VITE_ADSENSE_SIDEBAR_SLOT
+        sync: false
+      - key: VITE_ADSENSE_AUTO_ADS
         sync: false

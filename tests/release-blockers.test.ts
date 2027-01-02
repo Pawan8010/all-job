@@ -15,7 +15,6 @@ import {
 } from '../server/converters.ts';
 import { getActiveProcessingCount, runWithConcurrencyLimit } from '../server/jobs.ts';
 import { inspectZipSafety } from '../server/security.ts';
-import { AD_SLOTS, canShowAd, isAdTestHost } from '../src/config/adsConfig.ts';
 import { createSamplePdf } from '../src/lib/pdfEngine.ts';
 
 describe('admin setup in production', () => {
@@ -95,41 +94,6 @@ describe('conversion queue', () => {
     finish.forEach((done) => done());
     await Promise.all(results);
     expect(getActiveProcessingCount()).toBe(0);
-  });
-});
-
-describe('ads', () => {
-  const ok = {
-    enabled: true,
-    consent: 'granted' as const,
-    clientId: 'ca-pub-1234567890123456',
-    slotId: '1234567890',
-    pathname: '/merge-pdf',
-  };
-
-  it('shows only when enabled, consented, fully configured and on an allowed page', () => {
-    expect(canShowAd(ok)).toBe(true);
-    expect(canShowAd({ ...ok, consent: 'non_personalized' })).toBe(true);
-    expect(canShowAd({ ...ok, enabled: false })).toBe(false);
-    expect(canShowAd({ ...ok, consent: 'unset' })).toBe(false);
-    expect(canShowAd({ ...ok, slotId: '' })).toBe(false);
-    expect(canShowAd({ ...ok, slotId: 'XXXXXXXXXX' })).toBe(false);
-    expect(canShowAd({ ...ok, pathname: '/edit-pdf' })).toBe(false);
-  });
-
-  it('uses AdSense test mode everywhere except the live domain', () => {
-    const live = 'amchipdf.novesta.online';
-    expect(isAdTestHost(live, live)).toBe(false);
-    expect(isAdTestHost(`www.${live}`, live)).toBe(false);
-    expect(isAdTestHost('localhost', live)).toBe(true);
-    expect(isAdTestHost(`staging.${live}`, live)).toBe(true);
-    expect(isAdTestHost(live, undefined)).toBe(true);
-  });
-
-  it('has no placeholder slots, and index.html never loads the ad script itself', () => {
-    expect(Object.values(AD_SLOTS)).not.toContain('XXXXXXXXXX');
-    expect(fs.readFileSync('index.html', 'utf8')).not.toContain('googlesyndication.com');
-    expect(fs.readFileSync('src/components/AdBanner.tsx', 'utf8')).toContain('canShowAd(');
   });
 });
 

@@ -37,11 +37,11 @@ export const GUIDES: GuideArticle[] = [
   {
     slug: '/guides/how-to-compress-pdf',
     title: 'How to Compress a PDF',
-    summary: 'Choose the right Ghostscript optimization preset to balance file size and sharp print readability.',
+    summary: 'Choose the right compression level to get a small file that is still easy to read.',
     category: 'PDF',
     readTime: '3 min read',
     relatedToolSlugs: ['/compress-pdf', '/merge-pdf', '/image-compressor'],
-    intro: 'Large PDFs commonly come from uncompressed photos or embedded font subsets. AmchiPDF executes Ghostscript safely on the server with three standard resolution profiles.',
+    intro: 'Most large PDFs are large because of photos or scanned pages. Lowering the resolution of those pictures makes the file smaller. Text has little to shrink, so a PDF of only text will stay about the same size.',
     steps: [
       { heading: 'Select an optimization preset', body: 'Choose Screen (72 DPI) for email, eBook (150 DPI) for balanced web viewing, or Printer (300 DPI) for high-detail documents.' },
       { heading: 'Upload the PDF securely', body: 'Only genuine PDF files within the configured size limit are accepted. Files are processed in private temporary storage.' },
@@ -49,7 +49,7 @@ export const GUIDES: GuideArticle[] = [
     ],
     commonErrors: [
       'Already-compressed text-only PDFs can occasionally grow slightly when re-encoded.',
-      'Hosts without Ghostscript installed return an honest HTTP 503 status with installation commands.',
+      'Screen quality can blur small print in scans. Zoom in on the result before you send it, and choose eBook if it is hard to read.',
     ],
     faqs: [
       { question: 'How long are compressed PDFs kept?', answer: 'Files expire automatically after the configured retention window (default 15 minutes) or immediately upon deletion.' },
@@ -120,19 +120,19 @@ export const GUIDES: GuideArticle[] = [
   {
     slug: '/guides/how-to-convert-word-to-pdf',
     title: 'How to Convert Word to PDF',
-    summary: 'Preserve fonts, margins, and tables when exporting DOCX files to PDF via AmchiWord or LibreOffice.',
+    summary: 'Turn a Word document into a PDF that keeps its fonts, margins and tables, and check it before you send it.',
     category: 'Word',
     readTime: '3 min read',
     relatedToolSlugs: ['/word-to-pdf', '/word-editor', '/pdf-to-word'],
-    intro: 'For best fidelity when converting DOCX/DOC/ODT documents to PDF, headless LibreOffice handles complex Office layouts on the backend. For instant browser drafting, AmchiWord can also export PDF and print directly.',
+    intro: 'A Word file can look different on another computer, because it depends on the fonts installed there. A PDF looks the same everywhere, which makes it the safer choice for resumes, forms and letters.',
     steps: [
-      { heading: 'Check server engine availability', body: 'Visit Word to PDF or Diagnostics to confirm whether LibreOffice (soffice) is installed on your host.' },
-      { heading: 'Upload a valid Office document', body: 'Files are checked for ZIP/OOXML or OLE container signatures and inspected against decompression bombs.' },
-      { heading: 'Download and shred', body: 'Retrieve the PDF with your scoped access token and delete the temporary server copy when done.' },
+      { heading: 'Finish the document first', body: 'Accept or reject tracked changes, remove comments and check the page breaks. Whatever is visible in the document can end up in the PDF.' },
+      { heading: 'Convert the file', body: 'Open Word to PDF, choose your document and start the conversion. The file is sent to our server over a secure connection.' },
+      { heading: 'Download and check every page', body: 'Look at line breaks, tables and page numbers. Then press Delete now if you want the copy on our server removed at once.' },
     ],
     commonErrors: [
-      'Missing system fonts can cause slight line-wrap differences; install fonts-liberation on Linux hosts.',
-      'Office macros are always disabled during conversion for security.',
+      'If you used an uncommon font, a similar one takes its place and lines may break differently. Arial and Times New Roman are safer choices.',
+      'Macros do not run during conversion, so anything a macro would fill in stays empty.',
     ],
     faqs: [
       { question: 'Can I edit a Word file before converting?', answer: 'Yes. Open it in AmchiWord Editor to edit headings, paragraphs, and tables first.' },
@@ -156,7 +156,7 @@ export const GUIDES: GuideArticle[] = [
       'Image-only scanned pages output a clear notice recommending OCR.',
     ],
     faqs: [
-      { question: 'Does PDF to Word require LibreOffice?', answer: 'No. It uses pure Node.js pdfjs-dist and docx libraries, so it works even on minimal hosts.' },
+      { question: 'Do I need Microsoft Word to open the result?', answer: 'No. It is a normal .docx file, so Google Docs, LibreOffice and our Word Editor can open it too.' },
     ],
   },
   {
@@ -182,19 +182,19 @@ export const GUIDES: GuideArticle[] = [
   {
     slug: '/guides/how-to-make-scanned-pdfs-searchable',
     title: 'How to Make Scanned PDFs Searchable',
-    summary: 'Understand the difference between text extraction and real OCRmyPDF + Tesseract searchable layers.',
+    summary: 'Turn a scan into a PDF you can search and copy from, and get fewer mistakes by scanning well.',
     category: 'OCR',
     readTime: '3 min read',
     relatedToolSlugs: ['/ocr-pdf', '/pdf-to-text', '/pdf-to-word'],
     intro: 'Scanned PDFs store flat page images with no selectable text. Optical Character Recognition (OCR) adds an invisible searchable text layer directly behind each page image.',
     steps: [
-      { heading: 'Verify OCR backend availability', body: 'Open OCR PDF or Diagnostics to confirm whether ocrmypdf and tesseract-ocr are installed on the server.' },
-      { heading: 'Select document language', body: 'Choose the primary language pack (for example eng) for accurate character recognition.' },
+      { heading: 'Start with a clear scan', body: 'Scan straight, in good light and at about 300 DPI. A better scan helps more than any setting.' },
+      { heading: 'Select document language', body: 'Choose the main language of the document. With the wrong language, letters are often misread.' },
       { heading: 'Download the searchable PDF', body: 'Once complete, you can search, copy text, or convert the PDF to Word.' },
     ],
     commonErrors: [
       'Low-resolution or heavily skewed scans reduce OCR accuracy.',
-      'OCRmyPDF requires system installation on VPS deployments; minimal previews show an honest configuration notice.',
+      'Handwriting is rarely read correctly. OCR is made for printed text.',
     ],
     faqs: [
       { question: 'Can I still extract text from digital PDFs without OCR?', answer: 'Yes. Use PDF to Text, which works locally in the browser for any non-scanned PDF.' },
@@ -203,19 +203,19 @@ export const GUIDES: GuideArticle[] = [
   {
     slug: '/guides/how-to-protect-pdf',
     title: 'How to Protect a PDF',
-    summary: 'Apply AES-256 encryption using qpdf and understand how to safely share sensitive files.',
+    summary: 'Add a password to a PDF and share it safely.',
     category: 'Security',
     readTime: '3 min read',
     relatedToolSlugs: ['/protect-pdf', '/unlock-pdf', '/redact-pdf'],
     intro: 'Strong AES-256 encryption prevents unauthorized readers from opening confidential PDF documents without the password.',
     steps: [
-      { heading: 'Confirm qpdf availability', body: 'True AES-256 PDF encryption runs on the backend via qpdf (Apache-2.0 licensed).' },
+      { heading: 'Open Protect PDF', body: 'Choose the file you want to lock. It is encrypted with AES-256 on our server and sent back to you.' },
       { heading: 'Choose a strong password', body: 'Use at least 12 characters mixing words, numbers, and symbols. AmchiPDF never logs document passwords.' },
       { heading: 'Download and test in your viewer', body: 'Always open the downloaded PDF in a viewer to confirm the password prompt appears before deleting the original.' },
     ],
     commonErrors: [
       'Passwords are never stored or recoverable by AmchiPDF — keep a copy in your password manager.',
-      'Hosts without qpdf return HTTP 503 instead of outputting an unencrypted file.',
+      'Do not send the password in the same email as the PDF. Use a phone call or another app.',
     ],
     faqs: [
       { question: 'Is visual whiteout the same as redaction?', answer: 'No. Placing a white or black rectangle over text leaves the original text stream intact unless the page is flattened to raster pixels.' },

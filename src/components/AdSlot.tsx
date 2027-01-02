@@ -1,89 +1,59 @@
 import { useEffect, useRef } from 'react';
-import { canShowAd } from '../config/adsConfig';
-import { useAdContext } from './AdProvider';
+import { AD_SCRIPT_ID, getAdSlotId, pageLoadsAds, type AdPlacement } from '../config/adsConfig';
+import { useAdsConfig } from './AdProvider';
 
-export type AdPlacement = 'home' | 'tool' | 'guide' | 'sidebar';
-export type AdFormat = 'auto' | 'horizontal' | 'rectangle' | 'in-article';
-
-interface AdSlotProps {
-  placement: AdPlacement;
-  pathname: string;
-  format?: AdFormat;
+declare global {
+  interface Window {
+    adsbygoogle?: unknown[] & { requestNonPersonalizedAds?: number };
+  }
 }
 
 /**
- * High-viewability, policy-compliant Google AdSense slot.
- * - Supports personalized and non-personalized modes cleanly.
- * - Re-initializes cleanly on route changes for full SPA monetization.
- * - Reserves layout height to prevent CLS and never overlaps controls.
+ * One AdSense display unit. Shows nothing unless the server put the AdSense script on this page
+ * and this placement has an ad unit ID. Place it between blocks of text, never beside controls.
  */
-export function AdSlot({ placement, pathname, format }: AdSlotProps) {
-  const { config, consent, adTest } = useAdContext();
-  const pushedKeyRef = useRef<string | null>(null);
-
-  const slotId =
-    placement === 'home'
-      ? config.slotHome
-      : placement === 'tool'
-      ? config.slotTool
-      : placement === 'guide'
-      ? config.slotGuide
-      : config.slotSidebar;
-
-  const canRenderRealAd = canShowAd({
-    enabled: config.enabled,
-    consent,
-    clientId: config.clientId,
-    slotId,
-    pathname,
-  });
-
-  const resolvedFormat: AdFormat =
-    format || (placement === 'sidebar' ? 'rectangle' : placement === 'guide' ? 'in-article' : 'auto');
-  const pushKey = `${pathname}:${placement}:${slotId}:${resolvedFormat}:${consent}`;
+export function AdSlot({ placement, pathname }: { placement: AdPlacement; pathname: string }) {
+  const ads = useAdsConfig();
+  const unitRef = useRef<HTMLModElement>(null);
+  const slotId = getAdSlotId(ads, placement);
+  // The sidebar is not rendered on small screens: a hidden ad must not be requested.
+  const fits = placement !== 'sidebar' || window.matchMedia('(min-width: 1280px)').matches;
+  const show = slotId !== '' && fits && pageLoadsAds(ads, pathname) && document.getElementById(AD_SCRIPT_ID) !== null;
+  const unitKey = `${pathname}:${placement}:${slotId}`;
 
   useEffect(() => {
-    if (!canRenderRealAd || pushedKeyRef.current === pushKey) return;
-    pushedKeyRef.current = pushKey;
+    const unit = unitRef.current;
+    // Each unit is requested once, also when React runs the effect twice.
+    if (!show || !unit || unit.dataset.requested) return;
+    unit.dataset.requested = 'true';
     try {
-      const w = window as Window & { adsbygoogle?: unknown[] };
-      w.adsbygoogle = w.adsbygoogle || [];
-      w.adsbygoogle.push({});
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch {
-      // Blocked by browser privacy extension; never interrupt document tools
+      // Ad blockers must never break the tools.
     }
-  }, [canRenderRealAd, pushKey]);
+  }, [show, unitKey]);
 
-  if (!canRenderRealAd) return null;
-
-  const minHeightClass =
-    resolvedFormat === 'rectangle'
-      ? 'min-h-[250px]'
-      : resolvedFormat === 'horizontal'
-      ? 'min-h-[90px] sm:min-h-[100px]'
-      : 'min-h-[120px]';
+  if (!show) return null;
 
   return (
     <aside
-      aria-label="Advertisement"
-      data-ad-safe-zone="outside-workspace"
+      aria-label="Advertisements"
+      data-ad-safe-zone={placement}
       data-no-print="true"
-      className={`amchi-ad-safe-frame my-4 ${
-        placement === 'sidebar' ? 'w-[300px] hidden xl:block shrink-0' : 'w-full max-w-[1120px] mx-auto'
-      }`}
+      className={placement === 'sidebar' ? 'w-[300px] shrink-0' : 'w-full max-w-[1120px] mx-auto my-10'}
     >
-      <p className="text-[11px] text-ink-subtle mb-1">Advertisement</p>
-      <div
-        className={`w-full rounded-[var(--radius-xs)] border border-line bg-surface-muted/40 flex items-center justify-center overflow-hidden ${minHeightClass}`}
-      >
+      {/* Google allows only "Advertisements" or "Sponsored Links" as the label. */}
+      <p className="text-[11px] text-ink-subtle mb-1 text-center">Advertisements</p>
+      {/* The reserved height stops the page from jumping when the ad arrives. */}
+      <div className={placement === 'sidebar' ? 'min-h-[250px]' : 'min-h-[280px] sm:min-h-[120px]'}>
         <ins
-          key={pushKey}
-          className="adsbygoogle block w-full text-center"
-          data-ad-client={config.clientId}
+          ref={unitRef}
+          key={unitKey}
+          className="adsbygoogle"
+          style={{ display: 'block' }}
+          data-ad-client={ads.clientId}
           data-ad-slot={slotId}
-          data-adtest={adTest ? 'on' : undefined}
-          data-ad-layout={resolvedFormat === 'in-article' ? 'in-article' : undefined}
-          data-ad-format={resolvedFormat === 'in-article' ? 'fluid' : resolvedFormat}
+          data-ad-format="auto"
           data-full-width-responsive="true"
         />
       </div>

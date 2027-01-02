@@ -1,3 +1,4 @@
+import { AdConsentLink } from './AdPrivacyControls';
 import { SiteLink } from './SiteLink';
 import {
   FileText,
@@ -199,6 +200,7 @@ export function Footer({ currentPath = '/', onNavigate }: FooterProps) {
               >
                 Privacy
               </SiteLink>
+              <AdConsentLink className="hover:text-[var(--footer-ink)] hover:underline cursor-pointer" />
               <div className="inline-flex items-center gap-2 pl-1">
                 {SOCIAL_LINKS.map((social) => (
                   <a

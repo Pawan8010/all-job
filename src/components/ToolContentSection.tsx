@@ -1,5 +1,6 @@
 import { getToolFaqs, getToolSteps } from '../lib/seo';
 import type { ToolDefinition } from '../data/catalog';
+import { AdSlot } from './AdSlot';
 
 interface ToolContentSectionProps {
   tool: ToolDefinition;
@@ -41,6 +42,8 @@ export function ToolContentSection({ tool }: ToolContentSectionProps) {
           ))}
         </ol>
       </div>
+
+      <AdSlot placement="tool" pathname={tool.slug} />
 
       <div>
         <h2 className="font-display text-xl sm:text-2xl font-bold text-ink tracking-[-0.02em]">

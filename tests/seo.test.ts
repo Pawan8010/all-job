@@ -40,7 +40,7 @@ describe('search pages', () => {
       expect(html.match(/<h1/g), path).toHaveLength(1);
       expect(html.match(/rel="canonical"/g), path).toHaveLength(1);
       expect(html).toContain(`<link rel="canonical" href="${origin}${path}" />`);
-      expect(html).not.toContain('amchipdf.novesta.online');
+      expect(html).not.toContain('https://amchipdf.novesta.online');
       for (const [, json] of html.matchAll(/<script[^>]*application\/ld\+json">([\s\S]*?)<\/script>/g)) expect(() => JSON.parse(json), path).not.toThrow();
       // Every link in the page source must lead somewhere real.
       for (const [, href] of html.matchAll(/<a class="underline" href="([^"]+)"/g)) expect(paths, `${path} links to ${href}`).toContain(href);

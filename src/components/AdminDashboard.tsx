@@ -459,7 +459,7 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
                 <div>
                   <h2 className="font-display text-lg font-semibold text-ink">Google AdSense Configuration</h2>
                   <p className="text-xs text-ink-muted">
-                    Ads stay disabled until enabled with a valid <code className="font-mono">ca-pub-...</code> publisher ID. Never rendered inside editors, admin, or upload controls.
+                    Values set as VITE_ADSENSE_ environment variables win over this form. On Render use those, because this form is lost at every restart. See ADSENSE.md.
                   </p>
                 </div>
                 <label className="inline-flex items-center gap-2 text-xs font-medium">
@@ -486,6 +486,7 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
                         slotTool: String(fd.get('slotTool') || '').trim(),
                         slotGuide: String(fd.get('slotGuide') || '').trim(),
                         slotSidebar: String(fd.get('slotSidebar') || '').trim(),
+                        autoAdsEnabled: fd.get('autoAds') === 'on',
                       },
                     },
                     'Saved AdSense IDs.'
@@ -511,6 +512,10 @@ export function AdminDashboard({ currentPath, onNavigate }: AdminDashboardProps)
                 <label className="text-xs">
                   <span className="block text-ink-muted mb-1">Sidebar Slot ID</span>
                   <input name="slotSidebar" defaultValue={data.config.ads.slotSidebar} className="w-full min-h-[38px] px-3 rounded-lg border border-line bg-canvas text-ink font-mono text-xs" />
+                </label>
+                <label className="text-xs sm:col-span-2 inline-flex items-center gap-2">
+                  <input type="checkbox" name="autoAds" defaultChecked={data.config.ads.autoAdsEnabled} />
+                  Auto ads are on in AdSense (tool pages then load no ads, to keep them away from upload and download buttons)
                 </label>
                 <div className="sm:col-span-2">
                   <button type="submit" className="min-h-[40px] px-5 rounded-lg bg-[#C23824] text-white text-xs font-medium cursor-pointer">Save AdSense settings</button>

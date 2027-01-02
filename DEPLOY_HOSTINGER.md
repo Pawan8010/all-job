@@ -19,8 +19,8 @@ This guide covers both Hostinger Managed Node.js Hosting and Hostinger VPS (Dock
    - `MAX_UPLOAD_MB=25`
    - `JOB_TTL_MINUTES=15`
    - `RATE_LIMIT_PER_MIN=30`
-   - `ADSENSE_ENABLED=false` (set to `true` only after AdSense approval)
-   - `ADSENSE_CLIENT_ID=` (`ca-pub-...`)
+   - `VITE_ADSENSE_ENABLED=false` (set to `true` only after AdSense approval)
+   - `VITE_ADSENSE_CLIENT_ID=` (`ca-pub-...`)
 4. **Limitation on shared Managed Node.js:** System binaries (`libreoffice`, `qpdf`, `ocrmypdf`, `tesseract`, `ghostscript`) are typically unavailable. Browser tools and pure-Node `PDF → DOCX / Excel / PPTX` work fully; binary-dependent endpoints safely return HTTP `503` with install instructions.
 
 ---
@@ -69,6 +69,6 @@ This guide covers both Hostinger Managed Node.js Hosting and Hostinger VPS (Dock
 
 1. Confirm live site serves HTTPS on `https://amchipdf.novesta.online/` with 10+ original guides and working tools.
 2. Add your real publisher ID (`ca-pub-...`) and ad unit slot IDs via **Owner Admin → Ads** (`/admin/ads`) or `.env`.
-3. Set `ADSENSE_ENABLED=true`.
+3. Set `VITE_ADSENSE_ENABLED=true`.
 4. Verify `/ads.txt` returns `google.com, pub-..., DIRECT, f08c47fec0942fa0`.
-5. Keep ad placements disabled inside `/edit-pdf`, `/word-editor`, `/redact-pdf`, `/diagnostics`, and `/admin`.
+5. Follow [ADSENSE.md](ADSENSE.md) for the dashboard, consent and ads.txt steps.

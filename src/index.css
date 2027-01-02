@@ -304,13 +304,6 @@
 }
 
 /* Isolated safe frame so third-party AdSense iframes cannot intercept workspace pointer events */
-.amchi-ad-safe-frame {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  contain: layout paint style;
-}
-
 .amchi-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;

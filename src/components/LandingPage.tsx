@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { AmchiLogo, type AmchiBrandId } from './AmchiLogo';
 import { TOOL_CATALOG, type ToolDefinition } from '../data/catalog';
-import { AdBanner } from './AdBanner';
+import { AdSlot } from './AdSlot';
 import { useFirebaseAuth } from './FirebaseAuthContext';
 import { PRODUCT_CLASSES, ToolIconBadge } from './ToolIconBadge';
 import { AiLogoMarquee } from './AiLogoMarquee';
@@ -735,9 +735,8 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
         </div>
       </section>
 
-      {/* Top Home Banner: between hero and tool grid with 24px vertical breathing room */}
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <AdBanner slotName="HOME_BANNER" format="horizontal" pathname="/" />
+        <AdSlot placement="home" pathname="/" />
       </div>
 
       {/* Main Signature iLovePDF Flat Tool Grid — Immediately Above the Fold */}
@@ -918,9 +917,6 @@ export function LandingPage({ onNavigate, disabledTools }: LandingPageProps) {
             </div>
           </section>
         </RevealBlock>
-
-        {/* Bottom Home Banner: below tool grid before footer */}
-        <AdBanner slotName="HOME_BANNER" format="horizontal" pathname="/" />
 
         {/* Account Strip */}
         <RevealBlock>

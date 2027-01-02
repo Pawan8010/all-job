@@ -19,10 +19,6 @@
 - [ ] Confirm unauthenticated download of a server job returns HTTP `401`
 - [ ] Confirm `/admin` rejects wrong passwords and requires login
 
-## Google AdSense Launch (After Approval)
-- [ ] Confirm 10 original guides, Privacy Policy, and contact email are live
-- [ ] Enter real `ca-pub-...` publisher ID and slot IDs in `/admin/ads` or `.env`
-- [ ] Enable `ADSENSE_ENABLED=true`
-- [ ] Verify `https://amchipdf.novesta.online/ads.txt` serves your exact publisher line
-- [ ] Confirm consent banner appears before loading ad scripts and ads never overlap upload/editor/download controls
+## Google AdSense
+- [ ] Follow [ADSENSE.md](ADSENSE.md)
 - [ ] Replace placeholder vector logo with official raster logo file if supplied later

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { NO_ADS, isValidAdSenseClientId, type AdsConfig } from '../src/config/adsConfig.ts';
 
 export interface RevenueEntry {
   id: string;
@@ -50,15 +51,7 @@ export interface AmchiConfig {
     supportEmail: string;
   };
   tools: Record<string, boolean>;
-  ads: {
-    enabled: boolean;
-    clientId: string;
-    slotHome: string;
-    slotTool: string;
-    slotGuide: string;
-    slotSidebar: string;
-    autoAdsEnabled: boolean;
-  };
+  ads: AdsConfig;
   limits: {
     maxUploadMb: number;
     jobTtlMinutes: number;
@@ -76,6 +69,28 @@ export interface AmchiConfig {
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const CONFIG_FILE = path.join(DATA_DIR, 'amchi-config.json');
 
+/** VITE_ADSENSE_* is read when the server starts, not at build time. ADSENSE_* are the older names. */
+function adSetting(name: string, olderName = name): string | undefined {
+  return process.env[`VITE_ADSENSE_${name}`]?.trim() || process.env[`ADSENSE_${olderName}`]?.trim() || undefined;
+}
+
+/** Environment settings win over values saved in /admin. Ads stay off unless they are switched on. */
+export function resolveAds(saved: Partial<AdsConfig>): AdsConfig {
+  const text = (fromEnv: string | undefined, savedValue: string | undefined) => fromEnv ?? (savedValue || '').trim();
+  const flag = (fromEnv: string | undefined, savedValue: boolean | undefined) =>
+    fromEnv === undefined ? savedValue === true : fromEnv.toLowerCase() === 'true';
+  return {
+    enabled: flag(adSetting('ENABLED'), saved.enabled),
+    // AdSense shows the ID as pub-..., its code uses ca-pub-...
+    clientId: text(adSetting('CLIENT_ID'), saved.clientId).replace(/^pub-/, 'ca-pub-'),
+    slotHome: text(adSetting('HOME_SLOT', 'SLOT_HOME'), saved.slotHome),
+    slotTool: text(adSetting('TOOL_SLOT', 'SLOT_TOOL'), saved.slotTool),
+    slotGuide: text(adSetting('ARTICLE_SLOT', 'SLOT_GUIDE'), saved.slotGuide),
+    slotSidebar: text(adSetting('SIDEBAR_SLOT', 'SLOT_SIDEBAR'), saved.slotSidebar),
+    autoAdsEnabled: flag(adSetting('AUTO_ADS'), saved.autoAdsEnabled),
+  };
+}
+
 function defaultConfig(): AmchiConfig {
   return {
     branding: {
@@ -85,15 +100,7 @@ function defaultConfig(): AmchiConfig {
       supportEmail: 'novesta111@gmail.com',
     },
     tools: {},
-    ads: {
-      enabled: process.env.ADSENSE_ENABLED === 'true',
-      clientId: (process.env.ADSENSE_CLIENT_ID || '').trim(),
-      slotHome: (process.env.ADSENSE_SLOT_HOME || '').trim(),
-      slotTool: (process.env.ADSENSE_SLOT_TOOL || '').trim(),
-      slotGuide: (process.env.ADSENSE_SLOT_GUIDE || '').trim(),
-      slotSidebar: (process.env.ADSENSE_SLOT_SIDEBAR || '').trim(),
-      autoAdsEnabled: process.env.ADSENSE_AUTO_ADS === 'true',
-    },
+    ads: resolveAds({}),
     limits: {
       maxUploadMb: Math.min(Math.max(Number(process.env.MAX_UPLOAD_MB || 25), 1), 100),
       jobTtlMinutes: Math.min(Math.max(Number(process.env.JOB_TTL_MINUTES || 15), 1), 120),
@@ -122,6 +129,17 @@ function defaultConfig(): AmchiConfig {
 }
 
 let cachedConfig: AmchiConfig | null = null;
+/** Ad values saved in /admin, kept apart so that environment settings are never written to the file. */
+let savedAds: Partial<AdsConfig> = {};
+
+const configJson = (cfg: AmchiConfig) => JSON.stringify({ ...cfg, ads: savedAds }, null, 2);
+
+/** Saves only what the owner changed: the admin form also sends back values that came from the environment. */
+export function updateAds(cfg: AmchiConfig, patch: Partial<AdsConfig>): void {
+  const changed = Object.entries(patch).filter(([key, value]) => value !== cfg.ads[key as keyof AdsConfig]);
+  savedAds = { ...savedAds, ...Object.fromEntries(changed) };
+  cfg.ads = resolveAds(savedAds);
+}
 
 export function getConfig(): AmchiConfig {
   if (cachedConfig) return cachedConfig;
@@ -130,25 +148,12 @@ export function getConfig(): AmchiConfig {
     if (fs.existsSync(CONFIG_FILE)) {
       const raw = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) as Partial<AmchiConfig>;
       const base = defaultConfig();
-      const savedAds = raw.ads || ({} as Partial<AmchiConfig['ads']>);
-      const mergedClientId = (savedAds.clientId || '').trim() || base.ads.clientId;
-      const mergedAds: AmchiConfig['ads'] = {
-        enabled: (savedAds.clientId || '').trim()
-          ? Boolean(savedAds.enabled)
-          : Boolean(savedAds.enabled) || base.ads.enabled || /^ca-pub-\d{10,20}$/.test(base.ads.clientId),
-        clientId: mergedClientId,
-        slotHome: (savedAds.slotHome || '').trim() || base.ads.slotHome,
-        slotTool: (savedAds.slotTool || '').trim() || base.ads.slotTool,
-        slotGuide: (savedAds.slotGuide || '').trim() || base.ads.slotGuide,
-        slotSidebar: (savedAds.slotSidebar || '').trim() || base.ads.slotSidebar,
-        autoAdsEnabled:
-          typeof savedAds.autoAdsEnabled === 'boolean' ? savedAds.autoAdsEnabled : base.ads.autoAdsEnabled,
-      };
+      savedAds = raw.ads || {};
       cachedConfig = {
         ...base,
         ...raw,
         branding: { ...base.branding, ...(raw.branding || {}) },
-        ads: mergedAds,
+        ads: resolveAds(savedAds),
         limits: { ...base.limits, ...(raw.limits || {}) },
         tools: raw.tools || {},
         guides: raw.guides || {},
@@ -190,7 +195,7 @@ async function flushConfigAsync(): Promise<void> {
   try {
     await fs.promises.mkdir(DATA_DIR, { recursive: true, mode: 0o700 });
     const tmpPath = `${CONFIG_FILE}.tmp.${process.pid}`;
-    await fs.promises.writeFile(tmpPath, JSON.stringify(snapshot, null, 2), { mode: 0o600 });
+    await fs.promises.writeFile(tmpPath, configJson(snapshot), { mode: 0o600 });
     await fs.promises.rename(tmpPath, CONFIG_FILE);
   } catch {
     // Keep metrics safely in memory on read-only containers
@@ -232,7 +237,7 @@ export function saveConfig(next: AmchiConfig): void {
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
     const tmpPath = `${CONFIG_FILE}.tmp`;
-    fs.writeFileSync(tmpPath, JSON.stringify(next, null, 2), { mode: 0o600 });
+    fs.writeFileSync(tmpPath, configJson(next), { mode: 0o600 });
     fs.renameSync(tmpPath, CONFIG_FILE);
   } catch {
     // In read-only containers, keep updated config safely in memory
@@ -341,17 +346,6 @@ export function getPublicConfig() {
       maxUploadMb: cfg.limits.maxUploadMb,
       jobTtlMinutes: cfg.limits.jobTtlMinutes,
     },
-    ads: {
-      enabled: cfg.ads.enabled && /^ca-pub-\d{10,20}$/.test(cfg.ads.clientId.trim()),
-      clientId:
-        cfg.ads.enabled && /^ca-pub-\d{10,20}$/.test(cfg.ads.clientId.trim())
-          ? cfg.ads.clientId.trim()
-          : '',
-      slotHome: cfg.ads.slotHome,
-      slotTool: cfg.ads.slotTool,
-      slotGuide: cfg.ads.slotGuide,
-      slotSidebar: cfg.ads.slotSidebar,
-      autoAdsEnabled: cfg.ads.enabled && cfg.ads.autoAdsEnabled,
-    },
+    ads: cfg.ads.enabled && isValidAdSenseClientId(cfg.ads.clientId) ? cfg.ads : NO_ADS,
   };
 }

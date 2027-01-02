@@ -1,4 +1,10 @@
 /** Fills index.html with each page's own title, text and links, so it can be read without JavaScript. */
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { AboutPage } from '../src/components/AboutPage.tsx';
+import { PrivacyPage } from '../src/components/PrivacyPage.tsx';
+import { TermsPage } from '../src/components/TermsPage.tsx';
+import { AD_CHOICE_KEY, AD_SCRIPT_ID, isValidAdSenseClientId } from '../src/config/adsConfig.ts';
 import { TOOL_BY_SLUG, TOOL_CATALOG, type ToolDefinition } from '../src/data/catalog.ts';
 import { GUIDES, GUIDE_BY_SLUG } from '../src/data/guides.ts';
 import { PRODUCT_PAGES, PRODUCT_PAGE_BY_SLUG } from '../src/data/productPages.ts';
@@ -13,6 +19,9 @@ const list = (items: string[]) => `<ul class="space-y-2">${items.map((i) => `<li
 const toolList = (tools: ToolDefinition[]) => list(tools.map((t) => `${link(t.slug, t.title)}: ${esc(t.description)}`));
 const faqList = (faqs: Array<{ question: string; answer: string }>) =>
   faqs.map((f) => `<h3 class="font-semibold text-ink mt-4">${esc(f.question)}</h3>${p(f.answer)}`).join('');
+
+/** Printed in full, so reviewers and search engines can read them without JavaScript. */
+const POLICY_PAGES = { '/about': AboutPage, '/privacy': PrivacyPage, '/terms': TermsPage };
 
 function pageBody(path: string, description: string): string {
   const tool = TOOL_BY_SLUG.get(path);
@@ -42,7 +51,7 @@ function pageBody(path: string, description: string): string {
     );
   }
   const suite = PRODUCT_PAGE_BY_SLUG.get(path);
-  if (suite) return p(description) + h2(`${suite.label} tools`) + toolList(TOOL_CATALOG.filter((t) => t.product === suite.id));
+  if (suite) return p(description) + h2(`${suite.label} tools`) + toolList(TOOL_CATALOG.filter((t) => t.product === suite.id)) + h2('Which tool do you need?') + faqList(suite.help);
   if (path === '/' || path === '/tools') {
     return (
       `<p class="text-[18px] leading-relaxed text-ink-muted mt-3">${esc(description)}</p>` +
@@ -57,10 +66,26 @@ function pageBody(path: string, description: string): string {
   return p(description);
 }
 
+/**
+ * The official AdSense tags. The account tag only links the site to AdSense, so it is sent as
+ * soon as a publisher ID is set. The script is the only place the site loads AdSense from.
+ */
+function adSenseHead(ads?: { clientId: string; loadScript: boolean }): string {
+  if (!ads || !isValidAdSenseClientId(ads.clientId)) return '';
+  const id = ads.clientId.trim();
+  const account = `    <meta name="google-adsense-account" content="${id}" />\n`;
+  if (!ads.loadScript) return account;
+  return (
+    account +
+    `    <script>try{if(localStorage.getItem('${AD_CHOICE_KEY}')==='non_personalized')(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1}catch(e){}</script>\n` +
+    `    <script async id="${AD_SCRIPT_ID}" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${id}" crossorigin="anonymous"></script>\n`
+  );
+}
+
 export function renderPage(
   template: string,
   path: string,
-  o: { origin: string; known: boolean; indexable: boolean; verification?: string }
+  o: { origin: string; known: boolean; indexable: boolean; verification?: string; ads?: { clientId: string; loadScript: boolean } }
 ): string {
   const { title, description } = getPageMeta(path, o.known);
   const url = esc(o.origin + path);
@@ -79,7 +104,7 @@ export function renderPage(
   }
   html = html.replace(/<link\s+rel="canonical"[^>]*>/i, () => `<link rel="canonical" href="${url}" />`);
 
-  let head = '';
+  let head = adSenseHead(o.ads);
   const code = (o.verification ?? '').trim();
   if (/^[\w-]{10,100}$/.test(code)) head += `    <meta name="google-site-verification" content="${code}" />\n`;
   const graph = getStructuredData(path, o.origin);
@@ -91,9 +116,13 @@ export function renderPage(
 
   const heading = TOOL_BY_SLUG.get(path)?.title ?? title.replace(/ \| AmchiPDF$/, '');
   const nav = [link('/', 'Home'), link('/tools', 'All tools'), ...PRODUCT_PAGES.map((s) => link(s.slug, s.label)), link('/guides', 'Guides')].join(' · ');
+  const policy = POLICY_PAGES[path as keyof typeof POLICY_PAGES];
+  const main = policy
+    ? renderToStaticMarkup(createElement(policy, { onNavigate: () => undefined }))
+    : `<h1 class="font-display text-3xl font-bold text-ink mt-6">${esc(heading)}</h1>${pageBody(path, description)}`;
   return html.replace(
     '<div id="root"></div>',
     () =>
-      `<div id="root"><div class="max-w-[1040px] mx-auto px-4 sm:px-6 py-8"><nav aria-label="Main">${nav}</nav><main><h1 class="font-display text-3xl font-bold text-ink mt-6">${esc(heading)}</h1>${pageBody(path, description)}</main></div></div>`
+      `<div id="root"><div class="max-w-[1040px] mx-auto px-4 sm:px-6 py-8"><nav aria-label="Main">${nav}</nav><main>${main}</main></div></div>`
   );
 }

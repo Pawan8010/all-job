@@ -556,10 +556,19 @@ export function OverviewPage({ onNavigate, disabledTools = {}, pageProduct }: Ov
           )}
         </section>
 
-        {/* AdSense safe placement strictly below the tool grid */}
-        <div className="mt-12">
-          <AdSlot placement="home" pathname={meta?.slug || '/'} />
-        </div>
+        {filteredTools.length > 0 && <AdSlot placement="category" pathname={meta?.slug ?? '/tools'} />}
+
+        {meta && (
+          <section aria-label={`Choosing a tool in ${meta.label}`} className="mt-12 max-w-[820px]">
+            <h2 className="font-display text-2xl font-bold text-ink">Which tool do you need?</h2>
+            {meta.help.map(({ question, answer }) => (
+              <div key={question} className="mt-5">
+                <h3 className="text-[16px] font-semibold text-ink">{question}</h3>
+                <p className="text-[15px] leading-relaxed text-ink-muted mt-1">{answer}</p>
+              </div>
+            ))}
+          </section>
+        )}
 
         {/* International landing sections strictly on homepage */}
         {!pageProduct && (

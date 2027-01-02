@@ -20,4 +20,4 @@
 
 ## Known Operational Limits
 - **Visual Flatten Redaction** rasterizes selected pages to remove rendered text pixels inside the flattened image, **but** users should verify metadata/attachments and seek legal-grade native PDF content-stream redaction tools for classified records.
-- **AdSense isolation**: Ad scripts do not load until `ADSENSE_ENABLED=true`, a valid `ca-pub-` ID is set, and visitor consent is granted. Ad slots never mount in editors, redaction, diagnostics, or admin pages.
+- **AdSense isolation**: The server adds the ad script only when `VITE_ADSENSE_ENABLED=true`, the publisher ID is valid, the address is the live domain and the page is on the allowed list in `src/config/adsConfig.ts`. Editors, password tools, sign-in, admin, error and policy pages never load it. Consent in the EEA, UK and Switzerland is asked by Google's certified message, which must be published in AdSense (see `ADSENSE.md`).

@@ -29,7 +29,7 @@ Measured on a Windows computer with the built server: about 70 MB when idle and 
 To upgrade, change `plan`, `MAX_CONCURRENT_JOBS`, `MAX_UPLOAD_MB` and `NODE_OPTIONS` in `render.yaml` as its comments say. Prices: https://render.com/pricing
 
 ## 4. Settings that stay
-Without a Render disk, changes made in `/admin` and visitor counts are lost at every restart. Set lasting values under **Environment** instead: `ADSENSE_ENABLED`, `ADSENSE_CLIENT_ID`, `ADSENSE_SLOT_HOME`, `ADSENSE_SLOT_TOOL`, `ADSENSE_SLOT_GUIDE`, `ADSENSE_SLOT_SIDEBAR`.
+Without a Render disk, changes made in `/admin` and visitor counts are lost at every restart. Set lasting values under **Environment** instead: the `VITE_ADSENSE_...` names are listed in [ADSENSE.md](ADSENSE.md).
 
 A disk has not been set up or tested. The site runs as a non-root user, so the disk's folder must be writable by user id 1001.
 

@@ -1,3 +1,4 @@
+import type { AdsConfig } from '../config/adsConfig';
 import type { ConversionJobResult, ServerCapabilities } from '../types';
 
 export interface PublicSiteConfig {
@@ -15,15 +16,7 @@ export interface PublicSiteConfig {
     maxUploadMb: number;
     jobTtlMinutes: number;
   };
-  ads: {
-    enabled: boolean;
-    clientId: string;
-    slotHome: string;
-    slotTool: string;
-    slotGuide: string;
-    slotSidebar: string;
-    autoAdsEnabled: boolean;
-  };
+  ads: AdsConfig;
 }
 
 export class ApiRequestError extends Error {

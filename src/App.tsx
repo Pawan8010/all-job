@@ -1,12 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { AdBanner } from './components/AdBanner';
 import { AdProvider } from './components/AdProvider';
 import { AdSlot } from './components/AdSlot';
 import { RelatedTools } from './components/RelatedTools';
 import { ToolContentSection } from './components/ToolContentSection';
 import { AuthModal } from './components/AuthModal';
-import { ConsentManager } from './components/ConsentManager';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DisabledToolPage, NotFoundPage } from './components/ErrorPage';
 import { FirebaseAuthProvider, useFirebaseAuth } from './components/FirebaseAuthContext';
@@ -14,6 +12,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { LandingPage } from './components/LandingPage';
 import { OverviewPage } from './components/OverviewPage';
+import { AD_SCRIPT_ID, isAdHost, isParentHost, needsPageLoad } from './config/adsConfig';
 import { TOOL_BY_SLUG, TOOL_CATALOG } from './data/catalog';
 import { GUIDE_BY_SLUG } from './data/guides';
 import { PRODUCT_PAGE_BY_SLUG } from './data/productPages';
@@ -75,9 +74,9 @@ const DiagnosticsPage = lazy(() =>
   import('./components/DiagnosticsPage').then((m) => ({ default: m.DiagnosticsPage }))
 );
 const PrivacyPage = lazy(() => import('./components/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
-const AboutPage = lazy(() => import('./components/SiteInfoPages').then((m) => ({ default: m.AboutPage })));
+const AboutPage = lazy(() => import('./components/AboutPage').then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('./components/SiteInfoPages').then((m) => ({ default: m.ContactPage })));
-const TermsPage = lazy(() => import('./components/SiteInfoPages').then((m) => ({ default: m.TermsPage })));
+const TermsPage = lazy(() => import('./components/TermsPage').then((m) => ({ default: m.TermsPage })));
 const AdminDashboard = lazy(() =>
   import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
 );
@@ -105,6 +104,9 @@ const VALID_ADMIN_PATHS = new Set([
   '/admin/settings',
   '/admin/logs',
 ]);
+
+/** Full-screen editors: the help text below would sit under the workspace. */
+const TOOLS_WITHOUT_HELP = new Set(['/edit-pdf', '/sign-pdf', '/word-editor', '/redact-pdf']);
 
 const VALID_ACCOUNT_PATHS = new Set(['/account', '/signin', '/login', '/signup']);
 
@@ -271,6 +273,15 @@ function AppShell({
   const navigate = (nextRaw: string) => {
     const next = normalizePath(nextRaw);
     if (next !== pathname) {
+      // Until the settings arrive, a page that has the ad script is left with a real page load.
+      const reload = pubConfig
+        ? isParentHost(window.location.hostname, pubConfig.branding.domain) ||
+          (isAdHost(window.location.hostname, pubConfig.branding.domain) && needsPageLoad(pubConfig.ads, pathname, next, pubConfig.tools))
+        : document.getElementById(AD_SCRIPT_ID) !== null;
+      if (reload) {
+        window.location.assign(next);
+        return;
+      }
       window.history.pushState({}, '', next);
       setPathname(next);
     }
@@ -347,7 +358,7 @@ function AppShell({
         <>
           <AiDirectoryPage onNavigate={navigate} />
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-            <AdSlot key="ai-dir-ad-bottom" placement="home" pathname={pathname} format="auto" />
+            <AdSlot placement="category" pathname={pathname} />
           </div>
         </>
       );
@@ -631,44 +642,17 @@ function AppShell({
         return <NotFoundPage currentPath={pathname} onNavigate={navigate} />;
     }
 
-    const showToolAds =
-      pathname !== '/edit-pdf' &&
-      pathname !== '/sign-pdf' &&
-      pathname !== '/word-editor' &&
-      pathname !== '/redact-pdf';
-
     return (
       <>
-        {showToolAds && (
-          <div className="max-w-[1040px] mx-auto px-4 sm:px-6 pt-2">
-            <AdBanner
-              key={`tool-top-${pathname}`}
-              slotName="TOOL_TOP"
-              format="horizontal"
-              pathname={pathname}
-            />
-          </div>
-        )}
         {content}
-        {showToolAds && tool && <ToolContentSection tool={tool} />}
+        {tool && !TOOLS_WITHOUT_HELP.has(pathname) && <ToolContentSection tool={tool} />}
         {tool && <RelatedTools tool={tool} onNavigate={navigate} />}
-        {/* Kept below the help text so it is never next to convert or download buttons */}
-        {showToolAds && (
-          <div className="max-w-[1040px] mx-auto px-4 sm:px-6 mt-4">
-            <AdBanner
-              key={`tool-bottom-${pathname}`}
-              slotName="TOOL_BOTTOM"
-              format="horizontal"
-              pathname={pathname}
-            />
-          </div>
-        )}
       </>
     );
   };
 
   return (
-    <AdProvider serverConfig={pubConfig?.ads} siteDomain={pubConfig?.branding?.domain}>
+    <AdProvider config={pubConfig?.ads}>
       <div className="min-h-screen flex flex-col bg-canvas text-ink">
         <Header
           currentPath={pathname}
@@ -686,7 +670,6 @@ function AppShell({
         </main>
 
         <Footer currentPath={pathname} onNavigate={navigate} />
-        <ConsentManager />
         <AuthModal />
 
         {syncNotice && (

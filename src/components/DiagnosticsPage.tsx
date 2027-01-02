@@ -304,7 +304,7 @@ export function DiagnosticsPage() {
         status: !adInsideWorkspace ? (liveCaps.adsenseConfigured ? 'pass' : 'warn') : 'fail',
         detail: liveCaps.adsenseConfigured
           ? 'AdSense client configured and strictly isolated outside upload/editor/download routes.'
-          : 'AdSense is disabled until configured via Admin Dashboard or .env (ADSENSE_ENABLED=true).',
+          : 'AdSense is disabled until configured via Admin Dashboard or the VITE_ADSENSE_ settings.',
       });
     } finally {
       setRunning(false);

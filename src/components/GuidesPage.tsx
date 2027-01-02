@@ -136,8 +136,6 @@ export function GuidesPage({ currentPath, onNavigate }: GuidesPageProps) {
           </SiteLink>
         ))}
       </div>
-
-      <AdSlot placement="guide" pathname="/guides" />
     </section>
   );
 }
