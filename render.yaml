@@ -11,8 +11,6 @@ services:
     healthCheckPath: /api/health
     domains:
       - amchipdf.novesta.online
-      # The main domain, which AdSense verifies. See ADSENSE.md section 4.
-      - novesta.online
     envVars:
       - key: NODE_ENV
         value: production
