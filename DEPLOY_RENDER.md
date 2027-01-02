@@ -24,7 +24,7 @@ The admin password is made for you: **amchipdf > Environment > ADMIN_PASSWORD**.
 | Tools that run in the browser | Fine once awake | Fine |
 | Office to PDF, OCR, Compress | May fail or restart the site | Suitable |
 
-Measured on a test run: the site itself uses about 100 MB when idle and about 400 MB after several PDF to Word, Excel or PowerPoint conversions. LibreOffice and OCR need memory on top of that.
+Measured on a Windows computer with the built server: about 70 MB when idle and after several PDF to Word, Excel or PowerPoint conversions, including a 300-page PDF. Each of those conversions runs in its own process, so its memory is returned when it finishes. LibreOffice and OCR still need memory of their own while they run.
 
 To upgrade, change `plan`, `MAX_CONCURRENT_JOBS`, `MAX_UPLOAD_MB` and `NODE_OPTIONS` in `render.yaml` as its comments say. Prices: https://render.com/pricing
 

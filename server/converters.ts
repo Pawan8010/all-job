@@ -10,6 +10,7 @@ import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 import { drawText, graphemes, prepareText, setFontLoader, textWidth } from '../src/lib/pdfText.ts';
 import { getConfig } from './configStore.ts';
+import { runCommand } from './runCommand.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -169,7 +170,7 @@ const PRESET_MAP: Record<CompressionPreset, string> = {
  * input it exits 0 and writes a blank page, which would otherwise look like success.
  */
 async function runGhostscript(binary: string, args: string[], timeout: number): Promise<void> {
-  const { stdout, stderr } = await execFileAsync(binary, args, { timeout, maxBuffer: 1024 * 1024 * 4 });
+  const { stdout, stderr } = await runCommand(binary, args, { timeout });
   if (!/Processing pages \d+ through \d+/.test(`${stdout}${stderr}`)) throw new Error('Ghostscript found no pages.');
 }
 
@@ -504,7 +505,7 @@ export async function convertOfficeToPdf(
     await fs.mkdir(profileDir, { recursive: true, mode: 0o700 });
     await fs.writeFile(inputPath, inputBuffer, { mode: 0o600 });
 
-    await execFileAsync(
+    await runCommand(
       caps.libreoffice.binary,
       [
         `-env:UserInstallation=file://${profileDir}`,
@@ -518,7 +519,7 @@ export async function convertOfficeToPdf(
         tempDir,
         inputPath,
       ],
-      { timeout: 60_000, maxBuffer: 1024 * 1024 * 4 }
+      { timeout: 60_000 }
     );
 
     const pdfBytes = await fs.readFile(expectedOutput);
@@ -549,10 +550,12 @@ export async function ocrPdfWithOcrmypdf(inputPdf: Buffer, lang = 'eng'): Promis
   try {
     await fs.writeFile(inputPath, inputPdf, { mode: 0o600 });
     try {
-      await execFileAsync(
+      await runCommand(
         caps.ocrmypdf.binary,
-        ['--skip-text', '--language', safeLang, inputPath, outputPath],
-        { timeout: 90_000, maxBuffer: 1024 * 1024 * 4 }
+        // One page at a time: by default it starts a worker per CPU it can see, which on shared
+        // hosting is the whole machine and runs out of memory.
+        ['--jobs', '1', '--skip-text', '--language', safeLang, inputPath, outputPath],
+        { timeout: 90_000, env: { ...process.env, OMP_THREAD_LIMIT: '1' } }
       );
     } catch (err) {
       // OCRmyPDF exit codes: 2 = unreadable input, 8 = encrypted input.
@@ -578,7 +581,7 @@ export async function ocrPdfWithOcrmypdf(inputPdf: Buffer, lang = 'eng'): Promis
  */
 async function runQpdf(binary: string, args: string[]): Promise<boolean> {
   try {
-    await execFileAsync(binary, args, { timeout: 30_000, maxBuffer: 1024 * 1024 * 2 });
+    await runCommand(binary, args, { timeout: 30_000 });
     return true;
   } catch (err) {
     const { code, killed } = err as { code?: number | string; killed?: boolean };

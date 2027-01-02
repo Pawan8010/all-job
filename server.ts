@@ -27,9 +27,6 @@ import {
 import {
   compressPdfWithGhostscript,
   convertOfficeToPdfWithFallback,
-  convertPdfToDocx,
-  convertPdfToExcel,
-  convertPdfToPptx,
   DependencyMissingError,
   DocumentProcessingError,
   InvalidPasswordError,
@@ -38,6 +35,7 @@ import {
   protectPdfWithFallback,
   unlockPdfWithFallback,
 } from './server/converters.ts';
+import { exportPdf } from './server/pdfExport.ts';
 import {
   authorizeJob,
   createEphemeralJob,
@@ -515,7 +513,7 @@ export function createApp() {
       if (!parsed.success) return res.status(400).json({ error: 'Invalid export options.', code: 'INVALID_OPTIONS' });
 
       const result = await runWithConcurrencyLimit(() =>
-        convertPdfToDocx(req.file!.buffer, { title: parsed.data.title || path.basename(req.file!.originalname || 'AmchiPDF Export') })
+        exportPdf('docx', req.file!.buffer, parsed.data.title || path.basename(req.file!.originalname || 'AmchiPDF Export'))
       );
       const outputFilename = sanitizeDownloadFilename(req.file.originalname, 'docx');
       const { job, accessToken } = await createEphemeralJob({
@@ -559,7 +557,7 @@ export function createApp() {
       if (detectFileMagic(req.file.buffer) !== 'pdf') {
         return res.status(415).json({ error: 'This file format is unsupported.', code: 'INVALID_MAGIC' });
       }
-      const result = await runWithConcurrencyLimit(() => convertPdfToExcel(req.file!.buffer));
+      const result = await runWithConcurrencyLimit(() => exportPdf('excel', req.file!.buffer));
       const outputFilename = sanitizeDownloadFilename(req.file.originalname, 'xlsx');
       const { job, accessToken } = await createEphemeralJob({
         operation: 'pdf-to-excel',
@@ -598,7 +596,7 @@ export function createApp() {
         return res.status(415).json({ error: 'This file format is unsupported.', code: 'INVALID_MAGIC' });
       }
       const result = await runWithConcurrencyLimit(() =>
-        convertPdfToPptx(req.file!.buffer, path.basename(req.file!.originalname || 'AmchiSlides', '.pdf'))
+        exportPdf('pptx', req.file!.buffer, path.basename(req.file!.originalname || 'AmchiSlides', '.pdf'))
       );
       const outputFilename = sanitizeDownloadFilename(req.file.originalname, 'pptx');
       const { job, accessToken } = await createEphemeralJob({
@@ -1086,7 +1084,7 @@ async function startServer() {
 }
 
 const isDirectRun =
-  process.argv[1] && path.resolve(process.argv[1]).endsWith(`${path.sep}server.ts`);
+  process.argv[1] && /^server\.(ts|js)$/.test(path.basename(process.argv[1]));
 
 if (isDirectRun) {
   startServer().catch((err) => {

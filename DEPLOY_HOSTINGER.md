@@ -12,7 +12,7 @@ This guide covers both Hostinger Managed Node.js Hosting and Hostinger VPS (Dock
 2. In Hostinger hPanel → **Websites → Add Website → Node.js App**:
    - **Node version**: `22.x`
    - **Build command**: `npm run build`
-   - **Start command**: `npx tsx server.ts`
+   - **Start command**: `npm start`
 3. Configure Environment Variables in hPanel (never commit real secrets to Git):
    - `PUBLIC_DOMAIN=amchi.novesta.online`
    - `ADMIN_PASSWORD=<strong-unique-password-16+-chars>`
