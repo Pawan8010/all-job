@@ -33,7 +33,7 @@ Editors, password tools, GIF search, sign-in, account, admin, error, status, con
 
 ## 3. Steps in AdSense (only you can do these)
 1. **Sites > New site:** enter `novesta.online`. AdSense accepts main domains, not subdomains of them ([Google](https://support.google.com/adsense/answer/12170421)).
-2. Check that `https://novesta.online/` opens, then verify with the **AdSense code snippet** and request the review.
+2. Connect the main domain first (section 4), then verify with the **AdSense code snippet** and request the review.
 3. **Ads > By ad unit > Display ads:** create a responsive unit for each place you want, and copy its number into Render.
 4. **Privacy & messaging > European regulations:** create and publish a message for `novesta.online`. It also covers its subdomains ([Google](https://support.google.com/adsense/answer/14223868)). Choose the version with **Do not consent**. This is Google's own certified consent tool, and personalized ads in the EEA, UK and Switzerland need a certified one ([Google](https://support.google.com/adsense/answer/13554116)). Create the US states message too if you have visitors there.
 5. **Auto ads**, only if you want them: switch them on under **Ads**, then set `VITE_ADSENSE_AUTO_ADS=true`. Under **Excluded pages** add the tool pages as a second safeguard.
@@ -41,16 +41,21 @@ Editors, password tools, GIF search, sign-in, account, admin, error, status, con
 
 Visitors reopen the consent message with **Privacy and cookie settings** at the bottom of pages with ads. It appears only where the message applies. The privacy page also has a switch for non-personalized ads.
 
-## 4. The address and ads.txt
-The site runs on `novesta.online`, the domain AdSense verifies. `https://novesta.online/ads.txt` is made from `VITE_ADSENSE_CLIENT_ID`:
+## 4. The main domain and ads.txt
+Google verifies `novesta.online` and looks for ads.txt there first ([Google](https://support.google.com/adsense/answer/12171612)). If another website runs there, put the AdSense code and the ads.txt line on that website and skip this section. If not, this site can answer for that address too:
 
-```
-google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
-```
+- `https://novesta.online/` shows the home page with the AdSense tags. Its canonical address stays `https://amchipdf.novesta.online/`.
+- `https://novesta.online/ads.txt` shows the same line as this site, made from `VITE_ADSENSE_CLIENT_ID`:
+  `google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0`
+- Any other page goes to the same page on `amchipdf.novesta.online`.
 
-Pages on the first address, `amchipdf.novesta.online`, redirect to the same page on `novesta.online`. Keep its DNS record so old links work. Another website on a subdomain of `novesta.online` uses this same ads.txt if it has the same publisher ID.
+To connect it:
+1. In Render, add `novesta.online` under this service's **Custom Domains**. A domain can belong to only one service, so remove it from any other service first. It is not in `render.yaml`, because a domain used elsewhere makes the whole Blueprint fail.
+2. In Hostinger, remove the **redirect** on `novesta.online`. It sends every path, ads.txt too, to one address.
+3. In Hostinger's DNS zone, set the `A` record for `@` to `216.24.57.1` and remove any other `A` or `AAAA` record for `@` ([Render](https://render.com/docs/configure-other-dns)). Leave `amchipdf`, MX and TXT records alone.
+4. In Render, press **Verify** beside the domain and wait for the certificate.
 
-DNS in Hostinger: no redirect on `novesta.online`, and the `A` record for `@` is `216.24.57.1` with no other `A` or `AAAA` record for `@` ([Render](https://render.com/docs/configure-other-dns)). Leave MX and TXT alone, because they carry the email.
+If the main domain gets a separate website later, put the AdSense code and the ads.txt line on that website. If it uses a different publisher ID, its ads.txt also needs `subdomain=amchipdf.novesta.online`.
 
 ## 5. Checking it
 - `/ads.txt` shows your own ID.

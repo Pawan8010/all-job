@@ -16,7 +16,7 @@ export function TermsPage({ onNavigate }: SiteInfoPageProps) {
         Terms of service
       </h1>
       <p className="text-[16px] leading-[1.65] text-ink-muted mt-4">
-        By accessing or using AmchiPDF (<span className="text-ink font-medium">novesta.online</span>), you agree to these terms. Please read them carefully alongside our{' '}
+        By accessing or using AmchiPDF (<span className="text-ink font-medium">amchipdf.novesta.online</span>), you agree to these terms. Please read them carefully alongside our{' '}
         <SiteLink to="/privacy" onNavigate={onNavigate}
           className="text-ink underline underline-offset-4 cursor-pointer"
         >

@@ -55,7 +55,7 @@ import {
 } from './server/security.ts';
 import { createAiRouter } from './server/aiRoutes.ts';
 import { renderPage } from './server/pageHtml.ts';
-import { isAdHost, isValidAdSenseClientId, pageLoadsAds } from './src/config/adsConfig.ts';
+import { isAdHost, isParentHost, isValidAdSenseClientId, pageLoadsAds } from './src/config/adsConfig.ts';
 
 const PORT = Number(process.env.PORT || 3000);
 const MAX_UPLOAD_HARD_CAP = 100 * 1024 * 1024;
@@ -277,7 +277,7 @@ function resolvePublicOrigin(domain: string): string {
   if (cleanDomain) return `https://${cleanDomain}`;
   const envOrigin = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
   if (/^https?:\/\/[^/\s]+$/.test(envOrigin)) return envOrigin;
-  return 'https://novesta.online';
+  return 'https://amchipdf.novesta.online';
 }
 
 function checkUploadSize(req: Request, res: Response): boolean {
@@ -358,7 +358,7 @@ export function createApp() {
   });
 
   app.get('/robots.txt', (_req, res) => {
-    const domain = (getConfig().branding.domain || 'novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
+    const domain = (getConfig().branding.domain || 'amchipdf.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
     const origin = resolvePublicOrigin(domain);
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -368,7 +368,7 @@ export function createApp() {
   });
 
   app.get('/sitemap.xml', (_req, res) => {
-    const domain = (getConfig().branding.domain || 'novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
+    const domain = (getConfig().branding.domain || 'amchipdf.novesta.online').replace(/[^a-zA-Z0-9.-]/g, '');
     const origin = resolvePublicOrigin(domain);
     const urls = PUBLIC_SITEMAP_PATHS.map((p) => `  <url><loc>${origin}${p}</loc></url>`).join('\n');
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
@@ -1046,8 +1046,9 @@ async function startServer() {
         const isPublic = SITEMAP_PATH_SET.has(cleanPath);
         const domain = getConfig().branding.domain;
         const origin = resolvePublicOrigin(domain || '');
-        // The site's first address. Old links and search results keep working.
-        if (domain && req.hostname.toLowerCase() === `amchipdf.${domain.toLowerCase()}`) return res.redirect(301, origin + req.originalUrl);
+        const onParentHost = isParentHost(req.hostname, domain);
+        // Temporary, so the main domain can get its own website later.
+        if (onParentHost && cleanPath !== '/') return res.redirect(302, origin + req.originalUrl);
         const html = renderPage(fs.readFileSync(indexPath, 'utf8'), cleanPath, {
           origin,
           known: isKnown,
@@ -1056,7 +1057,7 @@ async function startServer() {
           ads: {
             clientId: getConfig().ads.clientId,
             loadScript:
-              isAdHost(req.hostname, domain) &&
+              (onParentHost || isAdHost(req.hostname, domain)) &&
               pageLoadsAds(getConfig().ads, cleanPath, getConfig().tools),
           },
         });

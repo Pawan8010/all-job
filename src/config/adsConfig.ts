@@ -91,6 +91,15 @@ export function isAdHost(hostname: string, siteDomain: string | undefined): bool
   return live !== '' && (host === live || host === `www.${live}`);
 }
 
+/**
+ * The main domain above the site, such as novesta.online. AdSense verifies that one, so it shows
+ * the home page with the AdSense tags and sends every other page to the site itself.
+ */
+export function isParentHost(hostname: string, siteDomain: string | undefined): boolean {
+  const parent = hostname.toLowerCase().replace(/^www\./, '');
+  return parent.includes('.') && (siteDomain || '').trim().toLowerCase().endsWith(`.${parent}`);
+}
+
 export function getAdSlotId(ads: AdsConfig, placement: AdPlacement): string {
   const id = { home: ads.slotHome, category: ads.slotHome, tool: ads.slotTool, guide: ads.slotGuide, sidebar: ads.slotSidebar }[placement];
   return isValidAdSlotId(id) ? id.trim() : '';

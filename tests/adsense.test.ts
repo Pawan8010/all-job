@@ -7,7 +7,7 @@ import { resolveAds } from '../server/configStore.ts';
 import { renderPage } from '../server/pageHtml.ts';
 import { AdProvider } from '../src/components/AdProvider.tsx';
 import { AdSlot } from '../src/components/AdSlot.tsx';
-import { NO_ADS, getAdSlotId, isAdHost, needsPageLoad, pageLoadsAds, type AdsConfig } from '../src/config/adsConfig.ts';
+import { NO_ADS, getAdSlotId, isAdHost, isParentHost, needsPageLoad, pageLoadsAds, type AdsConfig } from '../src/config/adsConfig.ts';
 
 const ID = 'ca-pub-0000000000000000';
 const ads: AdsConfig = { ...NO_ADS, enabled: true, clientId: ID, slotHome: '1111111111' };
@@ -119,10 +119,18 @@ describe('AdSense script', () => {
   });
 
   it('runs on the live address only', () => {
-    const live = 'novesta.online';
+    const live = 'amchipdf.novesta.online';
     expect(isAdHost(live, live)).toBe(true);
     for (const host of ['localhost', 'amchipdf-po0g.onrender.com', `staging.${live}`]) expect(isAdHost(host, live), host).toBe(false);
     expect(isAdHost(live, undefined)).toBe(false);
+  });
+});
+
+describe('main domain', () => {
+  it('is recognised only as the parent of the site', () => {
+    const live = 'amchipdf.novesta.online';
+    for (const host of ['novesta.online', 'www.novesta.online']) expect(isParentHost(host, live), host).toBe(true);
+    for (const host of [live, 'online', 'localhost', 'vesta.online', 'evil.example', 'amchipdf-po0g.onrender.com']) expect(isParentHost(host, live), host).toBe(false);
   });
 });
 
