@@ -50,7 +50,7 @@ Google verifies `novesta.online` and looks for ads.txt there first ([Google](htt
 - Any other page goes to the same page on `amchipdf.novesta.online`.
 
 To connect it:
-1. In Render, add `novesta.online` under this service's **Custom Domains**. A domain can belong to only one service, so remove it from any other service first. It is not in `render.yaml`, because a domain used elsewhere makes the whole Blueprint fail.
+1. `render.yaml` adds `novesta.online` to this service. Render adds `www` by itself. A domain can belong to only one service: if another one takes it, the whole Blueprint fails.
 2. In Hostinger, remove the **redirect** on `novesta.online`. It sends every path, ads.txt too, to one address.
 3. In Hostinger's DNS zone, set the `A` record for `@` to `216.24.57.1` and remove any other `A` or `AAAA` record for `@` ([Render](https://render.com/docs/configure-other-dns)). Leave `amchipdf`, MX and TXT records alone.
 4. In Render, press **Verify** beside the domain and wait for the certificate.
